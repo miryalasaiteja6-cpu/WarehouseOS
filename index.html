@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f4" />
+    <meta name="description" content="Warehouse operations, inventory intelligence, and logistics planning in one clear view." />
+    <title>WarehouseOS — Operations intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#pageContent">Skip to main content</a>
+    <div class="app-shell" id="appShell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#" aria-label="WarehouseOS home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M4 13.5 16 6l12 7.5v13H4v-13Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 26.5v-9h10v9M4.5 14l11.5 7 11.5-7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M13.5 11h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </span>
+          <span class="brand-copy"><strong>warehouse<span>OS</span></strong><small>OPERATIONS INTELLIGENCE</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE</div>
+        <button class="warehouse-switcher" id="warehouseSwitcher" aria-label="Select warehouse">
+          <span class="warehouse-avatar">TS</span>
+          <span class="warehouse-copy"><strong id="warehouseName">Telangana Warehouse</strong><small id="districtLabel">Hyderabad, Telangana</small></span>
+          <svg class="chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="workspace-label nav-heading">OPERATIONS</div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-page="Dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></button>
+          <button class="nav-link" data-page="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.6 8.2-4.6M12 12.5V21M7.8 5.3l8.4 4.5"/></svg><span>Inventory</span><span class="nav-count">3</span></button>
+          <button class="nav-link" data-page="Expiry"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2M8 2.5 5.5 5m10.5-2.5L18.5 5"/></svg><span>Expiry &amp; Wastage</span></button>
+          <button class="nav-link" data-page="Orders"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v13.5H4.5V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M8 3v3M16 3v3M4.5 9.5h15M8 13h3M8 16.5h8"/></svg><span>Order Management</span></button>
+          <button class="nav-link" data-page="Forecasts"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5V4.5M4 19.5h16"/><path d="m6.5 15 4-4 3 2 5-6"/><path d="M15.5 7H19v3.5"/></svg><span>AI Demand Forecasting</span><span class="ai-nav-dot"></span></button>
+          <button class="nav-link" data-page="Logistics"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6.5h11.5v11H3zM14.5 10h4l2.5 3v4.5h-6.5z"/><circle cx="7.5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M14.5 14h6"/></svg><span>Logistics &amp; Routes</span></button>
+          <button class="nav-link" data-page="IoT"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="8" height="8" rx="2"/><path d="M12 3v2M12 19v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><path d="M10.5 12h3"/></svg><span>IoT Monitoring</span><span class="nav-count">2</span></button>
+          <button class="nav-link" data-page="Reports"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5V4.5M4 19.5h16"/><path d="M7.5 15v-3m4 3V7m4 8v-5m4 5V4"/></svg><span>Reports &amp; Analytics</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="ai-status"><span class="ai-orb"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.5v15M2.5 10h15M4.7 4.7l10.6 10.6m0-10.6L4.7 15.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><span><strong>AI engine active</strong><small>Last synced just now</small></span><span class="status-pulse"></span></div>
+          <button class="nav-link settings-link" data-page="Settings"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.8 1.8 0 1 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .8v.2a1.8 1.8 0 1 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.8l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.8-3H4a1.8 1.8 0 1 1 0-3.6h.2a1.8 1.8 0 0 0 .8-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.8V2a1.8 1.8 0 1 1 3.6 0v.2a1.8 1.8 0 0 0 3 .8l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .8 3h.2a1.8 1.8 0 1 1 0 3.6h-.2a1.8 1.8 0 0 0-.8 2.9Z"/></svg><span>Settings</span></button>
+          <button class="profile-card profile-trigger" id="teamButton" aria-label="Workspace owner and approved names"><span class="profile-avatar">MS</span><span class="profile-copy"><strong>M.SAITEJA</strong><small>Workspace owner</small></span><span class="more-button">···</span></button>
+        </div>
+      </aside>
+
+      <button class="nav-backdrop" id="navBackdrop" type="button" aria-label="Close navigation" tabindex="-1"></button>
+      <main class="main-content">
+        <header class="topbar">
+          <button class="mobile-menu" id="mobileMenu" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Menu</span></button>
+          <div class="breadcrumbs"><span id="breadcrumbLocation">Hyderabad · Telangana</span><span class="breadcrumb-separator">/</span><strong id="breadcrumbCurrent">Dashboard</strong></div>
+          <div class="topbar-actions">
+            <button class="region-control" id="locationButton" aria-label="Change warehouse district"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="regionDisplay">Hyderabad, Telangana</span><span class="region-chevron">⌄</span></button>
+            <div class="search-box" role="search"><button class="search-toggle" id="searchToggle" type="button" aria-label="Open search" aria-controls="globalSearch" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></button><input id="globalSearch" type="search" aria-label="Search inventory and orders" placeholder="Search anything..." autocomplete="off" /><kbd>Ctrl K</kbd><div class="global-search-results" id="globalSearchResults" aria-label="Search results" hidden></div></div>
+            <div class="notification-wrap">
+              <button class="icon-button notification-button" id="notificationButton" aria-label="Notifications, 3 unread" aria-controls="notificationPanel" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span class="notification-count" aria-hidden="true">3</span></button>
+              <section class="notification-panel" id="notificationPanel" aria-label="Notifications" hidden>
+                <div class="notification-panel-heading"><div><h2>Notifications</h2><p>Sample warehouse alerts</p></div><button class="notification-mark-read" id="markNotificationsRead" type="button">Mark all read</button></div>
+                <div class="notification-list">
+                  <button class="notification-item unread" type="button" data-notification-page="Logistics"><span class="notification-item-icon notification-warning" aria-hidden="true">!</span><span class="notification-item-copy"><strong>Delayed deliveries</strong><span>8 shipments need attention. RTE-205 is 24 min late.</span><small>Logistics · Sample data</small></span><span class="notification-unread-dot" aria-hidden="true"></span></button>
+                  <button class="notification-item unread" type="button" data-notification-page="Inventory"><span class="notification-item-icon notification-stock" aria-hidden="true">↓</span><span class="notification-item-copy"><strong>Low stock alert</strong><span>3 products are below their reorder point.</span><small>Inventory · Sample data</small></span><span class="notification-unread-dot" aria-hidden="true"></span></button>
+                  <button class="notification-item unread" type="button" data-notification-page="IoT"><span class="notification-item-icon notification-review" aria-hidden="true">↻</span><span class="notification-item-copy"><strong>Return weight needs review</strong><span>1 damaged return differs from its expected weight.</span><small>IoT Monitoring · Sample data</small></span><span class="notification-unread-dot" aria-hidden="true"></span></button>
+                </div>
+              </section>
+            </div>
+            <label class="language-control" title="Dashboard language"><span>文</span><select id="languageSelect" aria-label="Dashboard language"><option value="system">System</option><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></label>
+            <label class="theme-control" title="Color theme"><span aria-hidden="true">◐</span><select id="themeSelect" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="light-blue">Light blue</option><option value="dark">Dark</option><option value="dark-blue">Dark blue</option></select></label>
+            <label class="device-control" title="Device layout"><span aria-hidden="true">▣</span><select id="deviceViewSelect" aria-label="Device layout"><option value="auto">Auto</option><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
+            <span class="today-label database-status" id="databaseStatus" data-state="connecting"><span class="today-dot"></span>Connecting to PostgreSQL…</span>
+          </div>
+        </header>
+
+        <section class="page-content" id="pageContent" tabindex="-1">
+          <div class="dashboard-mount"></div>
+        </section>
+      </main>
+      <dialog class="order-dialog preference-dialog" id="locationDialog" aria-labelledby="locationDialogTitle">
+        <form id="locationForm">
+          <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>WAREHOUSE LOCATION</span><h2 id="locationDialogTitle">Select warehouse district</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+          <p class="dialog-description">Choose a district in Telangana, India. This updates the active sample workspace location.</p>
+          <label class="form-field">Country<select id="countrySelect" disabled><option value="India">India</option></select></label>
+          <label class="form-field">State<select id="stateSelect" disabled><option value="Telangana">Telangana</option></select></label>
+          <label class="form-field">District<select id="districtSelect" name="district" required></select></label>
+          <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">Apply location</button></div>
+        </form>
+      </dialog>
+      <dialog class="order-dialog preference-dialog" id="teamDialog" aria-labelledby="teamDialogTitle">
+        <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>WORKSPACE ACCESS</span><h2 id="teamDialogTitle">Owner &amp; approved names</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+        <p class="dialog-description">Names configured for this sample workspace. Assign real staff only after confirming their access.</p>
+        <div class="owner-summary"><span class="profile-avatar">MS</span><span><strong>Workspace owner</strong><small>M.SAITEJA</small></span></div>
+        <h3 class="approved-heading">Approved names</h3>
+        <div class="approved-name-list" id="approvedNameList"></div>
+        <div class="approved-name-actions"><button class="button button-secondary" type="button" data-edit-approved-names>Edit approved names</button></div>
+        <form class="approved-editor" id="approvedNamesForm" hidden>
+          <div class="approved-editor-list" id="approvedNameEditorList"></div>
+          <div class="approved-add-row"><label class="form-field">Add approved name<input id="newApprovedName" type="text" maxlength="60" autocomplete="off" /></label><button class="button button-secondary" type="button" id="addApprovedName">Add name</button></div>
+          <p class="approved-editor-note">The workspace owner is fixed and cannot be changed here.</p>
+          <div class="dialog-actions"><button class="button button-secondary" type="button" id="cancelApprovedNames">Cancel</button><button class="button button-primary" type="submit">Save names</button></div>
+        </form>
+        <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Close</button></div>
+      </dialog>
+      <dialog class="order-dialog qr-dialog" id="qrScannerDialog" aria-labelledby="qrScannerTitle">
+        <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>QR INVENTORY TRACKING</span><h2 id="qrScannerTitle">Scan product QR code</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+        <p class="dialog-description">Enter or scan an SKU to view product details and movement history.</p>
+        <form id="qrScannerForm" class="qr-scanner-form">
+          <div class="qr-scan-target">
+            <video id="qrCameraPreview" autoplay muted playsinline hidden></video>
+            <span class="qr-scan-frame" id="qrScanFrame" aria-hidden="true"></span>
+            <span id="qrCameraStatus">Camera preview</span>
+          </div>
+          <div class="qr-camera-actions">
+            <button class="button button-secondary" id="startQrCamera" type="button">Start camera</button>
+            <label class="button button-secondary qr-upload-button" for="qrImageUpload">Upload QR image</label>
+            <input id="qrImageUpload" type="file" accept="image/*" capture="environment" hidden />
+          </div>
+          <label class="form-field">SKU or QR value<input id="qrScannerInput" type="text" value="SKU-4829" autocomplete="off" placeholder="e.g. SKU-4829" required /></label>
+          <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">View product</button></div>
+        </form>
+      </dialog>
+      <dialog class="order-dialog qr-detail-dialog" id="qrDetailDialog" aria-labelledby="qrDetailTitle">
+        <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>PRODUCT QR RECORD</span><h2 id="qrDetailTitle">Product details</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+        <div id="qrDetailContent"></div>
+      </dialog>
+      <dialog class="order-dialog" id="orderDialog" aria-labelledby="orderDialogTitle">
+        <form id="orderForm">
+          <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>WAREHOUSE OPERATIONS</span><h2 id="orderDialogTitle">Create a new order</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+          <p class="dialog-description">Add an order to the Telangana warehouse fulfillment queue.</p>
+          <label class="form-field">Customer / assignee<select name="customer" required><option value="" selected disabled>Select an approved name</option></select></label>
+          <div class="form-row"><label class="form-field">Number of items<input name="items" type="number" min="1" max="999" value="1" required /></label><label class="form-field">Priority<select name="priority"><option>Standard</option><option>Medium</option><option>High</option></select></label></div>
+          <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">Create order</button></div>
+        </form>
+      </dialog>
+      <button class="assistant-launcher" id="assistantLauncher" type="button" aria-label="Open AI Warehouse Assistant" aria-controls="warehouseAssistant" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5.5h14A2.5 2.5 0 0 1 21.5 8v8a2.5 2.5 0 0 1-2.5 2.5h-8l-5 3v-3H5A2.5 2.5 0 0 1 2.5 16V8A2.5 2.5 0 0 1 5 5.5Z"/><path d="M7.5 10h9m-9 4h6"/></svg>
+        <span>Ask Warehouse AI</span>
+      </button>
+      <section class="assistant-panel" id="warehouseAssistant" aria-labelledby="assistantTitle" hidden>
+        <header class="assistant-header">
+          <div class="assistant-heading"><span class="assistant-avatar" aria-hidden="true">AI</span><span><strong id="assistantTitle">Warehouse Assistant</strong><small>Answers from sample workspace data</small></span></div>
+          <button class="assistant-close" id="assistantClose" type="button" aria-label="Close assistant">×</button>
+        </header>
+        <div class="assistant-messages" id="assistantMessages" aria-live="polite" aria-relevant="additions">
+          <p class="assistant-message assistant-message-bot">Hi! Ask me about stock levels, warehouse capacity, or delayed orders. I’ll use the sample data shown in this workspace.</p>
+        </div>
+        <div class="assistant-prompts" aria-label="Suggested questions">
+          <button type="button" data-assistant-question="Which products are out of stock?">Out of stock?</button>
+          <button type="button" data-assistant-question="Show products with low inventory.">Low inventory</button>
+          <button type="button" data-assistant-question="Which orders are delayed?">Delayed orders</button>
+          <button type="button" data-assistant-question="What is today's warehouse capacity?">Capacity</button>
+        </div>
+        <form class="assistant-form" id="assistantForm">
+          <label class="sr-only" for="assistantInput">Ask a warehouse question</label>
+          <input id="assistantInput" type="text" maxlength="240" autocomplete="off" placeholder="Ask a warehouse question..." required />
+          <button type="submit" aria-label="Send question"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m4 11 16-7-7 16-2-7-7-2Z"/><path d="m11 13 4-4"/></svg></button>
+        </form>
+        <p class="assistant-disclaimer">Demo assistant · Verify against live warehouse systems.</p>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script src="qrcode.min.js"></script>
+    <script src="jsQR.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
