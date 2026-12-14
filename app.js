@@ -1,27 +1,86 @@
-let orders = [
-  { id: "ORD-7829", customer: "Rushi", initials: "RU", items: 4, status: "Processing", statusClass: "processing", priority: "High", priorityClass: "high", updated: "2 min ago" },
-  { id: "ORD-7828", customer: "Priya", initials: "PR", items: 2, status: "Picking", statusClass: "picking", priority: "Standard", priorityClass: "standard", updated: "8 min ago" },
-  { id: "ORD-7827", customer: "Manu", initials: "MA", items: 7, status: "Shipped", statusClass: "shipped", priority: "Medium", priorityClass: "medium", updated: "14 min ago" },
-  { id: "ORD-7826", customer: "Lokesh", initials: "LO", items: 3, status: "Processing", statusClass: "processing", priority: "Standard", priorityClass: "standard", updated: "21 min ago" },
-  { id: "ORD-7825", customer: "Ashrith", initials: "AS", items: 5, status: "Packed", statusClass: "packed", priority: "High", priorityClass: "high", updated: "32 min ago" },
+const sampleOrderCustomers = [
+  "Rushi", "Priya", "Manu", "Lokesh", "Ashrith", "Pavan", "Ravi", "Jayanthi",
+  "Taylor Morgan", "Olivia Chen", "Marcus Williams", "Sofia Rodriguez", "Ethan Patel", "Ava Thompson",
+];
+const sampleOrders = Array.from({ length: 950 }, (_, index) => {
+  const statuses = ["Processing", "Picking", "Packed", "Shipped", "Pending"];
+  const priorities = ["Standard", "Medium", "High"];
+  const status = statuses[index % statuses.length];
+  const priority = priorities[(index * 3) % priorities.length];
+  const customer = sampleOrderCustomers[index % sampleOrderCustomers.length];
+  const initials = customer.split(/[\s.]+/).filter(Boolean).slice(0, 2)
+    .map((part) => [...part][0].toUpperCase()).join("");
+  return {
+    id: `ORD-${7830 + index}`,
+    customer,
+    initials,
+    items: 1 + ((index * 7) % 12),
+    status,
+    statusClass: status.toLowerCase(),
+    priority,
+    priorityClass: priority.toLowerCase(),
+    updated: index < 60 ? `${index % 60} min ago` : `${Math.floor(index / 60)} hr ago`,
+  };
+});
+
+const dailyUseProducts = [
+  ["Rice", "Raw materials", 65, 5],
+  ["Wheat Flour", "Raw materials", 48, 12],
+  ["Cooking Oil", "Raw materials", 180, 18],
+  ["Milk", "Finished goods", 62, 6],
+  ["Yogurt", "Finished goods", 48, 8],
+  ["Paneer", "Finished goods", 92, 10],
+  ["Eggs", "Finished goods", 84, 12],
+  ["Bread", "Finished goods", 42, 7],
+  ["Basmati Rice", "Raw materials", 520, 30],
+  ["Sugar", "Raw materials", 55, 10],
+  ["Salt", "Raw materials", 28, 6],
+  ["Tea", "Finished goods", 145, 15],
+  ["Coffee", "Finished goods", 210, 12],
+  ["Toor Dal", "Raw materials", 155, 14],
+  ["Moong Dal", "Raw materials", 168, 14],
+  ["Chickpeas", "Raw materials", 110, 12],
+  ["Tomatoes", "Finished goods", 35, 5],
+  ["Potatoes", "Finished goods", 32, 5],
+  ["Onions", "Finished goods", 38, 5],
+  ["Bananas", "Finished goods", 58, 6],
+  ["Apples", "Finished goods", 145, 10],
+  ["Bath Soap", "Supplies", 38, 8],
+  ["Laundry Detergent", "Supplies", 260, 20],
+  ["Dishwashing Liquid", "Supplies", 120, 15],
+  ["Tissue Pack", "Supplies", 75, 10],
 ];
 
-let inventoryItems = [
-  { sku: "SKU-4829", name: "Wireless Barcode Scanner", category: "Hardware", stock: 12, reorder: 40, location: "A-12-03", status: "Low stock", statusClass: "picking" },
-  { sku: "SKU-1093", name: "Thermal Shipping Labels", category: "Packaging", stock: 8, reorder: 30, location: "B-04-11", status: "Low stock", statusClass: "picking" },
-  { sku: "SKU-7301", name: "Protective Mailer — Medium", category: "Packaging", stock: 19, reorder: 50, location: "C-08-02", status: "Reorder soon", statusClass: "processing" },
-  { sku: "SKU-2156", name: "Packing Tape — Clear", category: "Supplies", stock: 246, reorder: 60, location: "B-02-08", status: "Healthy", statusClass: "shipped" },
-  { sku: "SKU-8410", name: "Handheld RFID Reader", category: "Hardware", stock: 87, reorder: 25, location: "A-03-01", status: "Healthy", statusClass: "shipped" },
-  { sku: "SKU-3912", name: "Corrugated Box — Large", category: "Packaging", stock: 164, reorder: 80, location: "C-11-06", status: "Healthy", statusClass: "shipped" },
-];
+const sampleInventoryItems = Array.from({ length: 950 }, (_, index) => {
+  const [baseName, category, unitCost, packSize] = dailyUseProducts[index % dailyUseProducts.length];
+  const variant = Math.floor(index / dailyUseProducts.length) + 1;
+  const stock = index % 31 === 0 ? 5 : 18 + ((index * 37) % 235);
+  const reorder = 20 + ((index * 11) % 45);
+  const manufacture = new Date();
+  manufacture.setDate(manufacture.getDate() - 30 - (index % 180));
+  const expiry = new Date(manufacture);
+  expiry.setDate(expiry.getDate() + 180 + (index % 365));
+  const status = stock <= 10 ? "Low stock" : stock <= reorder ? "Reorder soon" : "Healthy";
+  const statusClass = stock <= 10 ? "picking" : stock <= reorder ? "processing" : "shipped";
+  return {
+    sku: `SKU-${String(index + 1001)}`,
+    name: `${baseName}${variant > 1 ? ` · Pack ${variant}` : ""}`,
+    category,
+    stock,
+    reorder,
+    location: `${["A", "B", "C", "D"][index % 4]}-${String((index % 12) + 1).padStart(2, "0")}-${String((index % 18) + 1).padStart(2, "0")}`,
+    status,
+    statusClass,
+    unitCost: unitCost + ((index * 7) % 25),
+    packSize,
+    manufactureDate: manufacture.toISOString().slice(0, 10),
+    expiryDate: expiry.toISOString().slice(0, 10),
+    movements: [{ direction: "Inbound", quantity: packSize, location: "Receiving Dock", time: "Today, 09:42" }],
+  };
+});
 
-let inventoryMovements = inventoryItems.map((item, index) => ({
-  sku: item.sku,
-  direction: index % 2 ? "Inbound" : "Transfer",
-  quantity: index % 2 ? 25 : 10,
-  location: index % 2 ? "Receiving Dock" : item.location,
-  time: index % 2 ? "Today, 09:42" : "Yesterday, 16:18",
-}));
+let orders = [];
+let inventoryItems = [];
 
 const slotCandidates = [
   { location: "E-01-01", zone: "Outbound / dispatch", dispatchDistance: 0, rackLevel: 1, maxWeight: "medium", category: "", nearbySku: "" },
@@ -75,8 +134,25 @@ const defaultApprovedNames = [
   "S. S. Rajamouli", "S. P. Balasubrahmanyam", "Savitri", "Sobhan Babu",
   "S. V. Ranga Rao", "Sirisha Bandla", "Sri Krishnadevaraya", "Sadhguru (Jaggi Vasudev)",
 ];
+function readPreference(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function savePreference(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function loadApprovedNames() {
-  const savedNames = localStorage.getItem("warehouse-approved-names");
+  const savedNames = readPreference("warehouse-approved-names");
   if (!savedNames) return [...defaultApprovedNames];
   try {
     const parsedNames = JSON.parse(savedNames);
@@ -128,7 +204,7 @@ const translations = {
   "Raw materials": "ముడి పదార్థాలు",
   "Finished goods": "తయారైన వస్తువులు",
   "Order status distribution": "ఆర్డర్ స్థితి పంపిణీ",
-  "Fulfillment across all orders": "అన్ని ఆర్డర్ల నెరవేర్పు",
+  "Sample distribution across orders": "అన్ని ఆర్డర్ల నెరవేర్పు",
   "total orders": "మొత్తం ఆర్డర్లు",
   "Pending": "పెండింగ్",
   "Processing": "ప్రాసెసింగ్",
@@ -276,7 +352,7 @@ const hindiTranslations = {
   "Raw materials": "कच्चा माल",
   "Finished goods": "तैयार माल",
   "Order status distribution": "ऑर्डर स्थिति वितरण",
-  "Fulfillment across all orders": "सभी ऑर्डर की पूर्ति",
+  "Sample distribution across orders": "सभी ऑर्डर की पूर्ति",
   "total orders": "कुल ऑर्डर",
   "Pending": "लंबित",
   "Processing": "प्रक्रिया में",
@@ -432,16 +508,22 @@ const searchToggle = document.getElementById("searchToggle");
 const notificationButton = document.getElementById("notificationButton");
 const notificationPanel = document.getElementById("notificationPanel");
 let toastTimeout;
-let totalOrders = orders.length;
 let activePage = "Dashboard";
 let routesOptimized = false;
-let currentDistrict = "Hyderabad";
-const savedLanguage = localStorage.getItem("warehouse-language");
+const savedDistrict = readPreference("warehouse-district");
+let currentDistrict = telanganaDistricts.includes(savedDistrict) ? savedDistrict : "Hyderabad";
+let warehouseDataState = "loading";
+let warehouseDataRequest;
+const warehouseRequestTimeout = 12000;
+const pendingWarehouseWrites = new Map();
+let ordersQuery = "";
+let stockAdjustmentPending = false;
+const savedLanguage = readPreference("warehouse-language");
 let languagePreference = ["system", "en", "te", "hi"].includes(savedLanguage) ? savedLanguage : "system";
 let currentLanguage = resolveLanguage(languagePreference);
-const savedTheme = localStorage.getItem("warehouse-theme");
+const savedTheme = readPreference("warehouse-theme");
 let themePreference = ["system", "light", "light-blue", "dark", "dark-blue"].includes(savedTheme) ? savedTheme : "light";
-const savedDeviceView = localStorage.getItem("warehouse-device-view");
+const savedDeviceView = readPreference("warehouse-device-view");
 let deviceViewPreference = ["auto", "desktop", "mobile"].includes(savedDeviceView) ? savedDeviceView : "auto";
 
 function resolveLanguage(preference) {
@@ -449,7 +531,7 @@ function resolveLanguage(preference) {
   const preferredLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
   for (const language of preferredLanguages) {
     const code = language.toLowerCase().split("-")[0];
-    if (code === "te" || code === "hi") return code;
+    if (["en", "te", "hi"].includes(code)) return code;
   }
   return "en";
 }
@@ -476,6 +558,7 @@ function applyDeviceView() {
   document.getElementById("deviceViewSelect").value = deviceViewPreference;
   const deviceRadio = document.querySelector(`input[name="deviceView"][value="${deviceViewPreference}"]`);
   if (deviceRadio) deviceRadio.checked = true;
+  if (getComputedStyle(document.getElementById("mobileMenu")).display === "none") setNavigationOpen(false);
 }
 
 function escapeHTML(value) {
@@ -514,6 +597,7 @@ function applyTranslations() {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
+    if (node.parentElement?.closest('[translate="no"]')) continue;
     const original = node.nodeValue;
     const trimmed = original.trim();
     if (!trimmed) continue;
@@ -548,7 +632,7 @@ function initializePreferences() {
 
 function renderApprovedNameDisplays() {
   const markup = approvedNames
-    .map((name) => `<span class="approved-name">${escapeHTML(name)}</span>`)
+    .map((name) => `<span class="approved-name" translate="no">${escapeHTML(name)}</span>`)
     .join("");
   const dialogList = document.getElementById("approvedNameList");
   if (dialogList) dialogList.innerHTML = markup;
@@ -561,7 +645,7 @@ function updateApprovedNameOptions() {
   if (!customerSelect) return;
   customerSelect.innerHTML =
     '<option value="" selected disabled>Select an approved name</option>' +
-    approvedNames.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join("");
+    approvedNames.map((name) => `<option value="${escapeHTML(name)}" translate="no">${escapeHTML(name)}</option>`).join("");
 }
 
 function renderApprovedNameEditor() {
@@ -591,33 +675,78 @@ function closeApprovedNamesEditor() {
   document.querySelector(".approved-name-actions").hidden = false;
 }
 
+function hasWarehouseData() {
+  return warehouseDataState === "ready" || warehouseDataState === "sample";
+}
+
+function formatWarehouseCount(count) {
+  return hasWarehouseData() ? count.toLocaleString() : "—";
+}
+
+function countPendingOrders() {
+  return orders.filter((order) => ["pending", "processing", "picking", "packed"].includes(order.statusClass)).length;
+}
+
+function countLowStock() {
+  return inventoryItems.filter((item) => item.stock <= item.reorder).length;
+}
+
+function calculateInventoryValue() {
+  return inventoryItems.reduce((total, item) => total + (Number(item.stock) || 0) * (Number(item.unitCost) || 0), 0);
+}
+
+function formatInventoryValue(value) {
+  if (!hasWarehouseData()) return "—";
+  if (value >= 10000000) return `₹${(value / 10000000).toFixed(2)} Cr`;
+  if (value >= 100000) return `₹${(value / 100000).toFixed(2)} L`;
+  if (value >= 1000) return `₹${(value / 1000).toFixed(1)} K`;
+  return `₹${Math.round(value).toLocaleString("en-IN")}`;
+}
+
+function warehouseEmptyMessage(records, query) {
+  if (warehouseDataState === "loading") return `Loading ${records}…`;
+  if (warehouseDataState === "unavailable") return `Could not load ${records}.`;
+  if (query) return `No ${records} match your search.`;
+  return `No ${records} are recorded for ${currentDistrict}.`;
+}
+
+function matchesOrderSearch(order, query) {
+  const dictionary = localizedTranslations[currentLanguage];
+  return [
+    order.id, order.customer, order.status, order.priority,
+    dictionary?.[order.status], dictionary?.[order.priority],
+  ].some((value) => value?.toLowerCase().includes(query));
+}
+
+function matchesInventorySearch(item, query) {
+  const translatedCategory = localizedTranslations[currentLanguage]?.[item.category];
+  return [item.sku, item.name, item.category, item.location, translatedCategory]
+    .some((value) => value?.toLowerCase().includes(query));
+}
+
 function renderOrders(query = "") {
   const ordersTable = document.getElementById("ordersTable");
-  const ordersEmpty = document.getElementById("ordersEmpty");
   if (!ordersTable) return;
+  ordersQuery = query;
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleOrders = orders.filter((order) =>
-    [order.id, order.customer, order.status, order.priority].some((value) =>
-      value.toLowerCase().includes(normalizedQuery),
-    ),
-  );
+  const matchingOrders = orders.filter((order) => matchesOrderSearch(order, normalizedQuery));
+  const visibleOrders = activePage === "Dashboard" && !normalizedQuery ? matchingOrders.slice(0, 4) : matchingOrders;
 
   ordersTable.innerHTML = visibleOrders.map((order, index) => `
     <tr>
-      <td class="order-id">${escapeHTML(order.id)}</td>
-      <td><span class="customer-cell"><span class="customer-avatar avatar-${(index % 5) + 1}">${escapeHTML(order.initials)}</span>${escapeHTML(order.customer)}</span></td>
+      <td class="order-id" translate="no">${escapeHTML(order.id)}</td>
+      <td><span class="customer-cell" translate="no"><span class="customer-avatar avatar-${(index % 5) + 1}">${escapeHTML(order.initials)}</span>${escapeHTML(order.customer)}</span></td>
       <td>${order.items} items</td>
-      <td><span class="status-pill status-${order.statusClass}">${escapeHTML(order.status)}</span></td>
-      <td><span class="priority-pill priority-${order.priorityClass}">${escapeHTML(order.priority)}</span></td>
+      <td><span class="status-pill status-${escapeHTML(order.statusClass)}">${escapeHTML(order.status)}</span></td>
+      <td><span class="priority-pill priority-${escapeHTML(order.priorityClass)}">${escapeHTML(order.priority)}</span></td>
       <td>${escapeHTML(order.updated)}</td>
-      <td><button class="more-button" aria-label="Options for ${order.id}">···</button></td>
     </tr>
   `).join("");
-  const countLabel = document.querySelector(".table-footer > span");
-  if (countLabel) {
-    countLabel.innerHTML = `Showing <strong>${visibleOrders.length}</strong> of <strong>${totalOrders.toLocaleString()}</strong> orders`;
-  }
-  if (ordersEmpty) ordersEmpty.classList.toggle("hidden", visibleOrders.length > 0);
+  const ordersEmpty = document.getElementById("ordersEmpty");
+  ordersEmpty.textContent = warehouseEmptyMessage("orders", normalizedQuery);
+  ordersEmpty.hidden = visibleOrders.length > 0;
+  document.getElementById("ordersCount").innerHTML =
+    `Showing <strong>${visibleOrders.length}</strong> of <strong>${formatWarehouseCount(orders.length)}</strong> orders`;
 }
 
 function showToast(message) {
@@ -627,109 +756,50 @@ function showToast(message) {
   toastTimeout = window.setTimeout(() => toast.classList.remove("visible"), 2800);
 }
 
-async function apiRequest(path, options = {}) {
-  const response = await fetch(`/api${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || `Request failed (${response.status}).`);
-  return result;
-}
-
-function mapDatabaseInventory(item) {
-  return {
-    ...item,
-    status: item.stock <= item.reorder ? (item.stock <= 10 ? "Low stock" : "Reorder soon") : "Healthy",
-    statusClass: item.stock <= item.reorder ? (item.stock <= 10 ? "picking" : "processing") : "shipped",
-  };
-}
-
-function mapDatabaseOrder(order) {
-  const initials = order.customer.split(/[\s.]+/).filter(Boolean).slice(0, 2)
-    .map((part) => part[0].toUpperCase()).join("");
-  const statusClass = {
-    Processing: "processing",
-    Picking: "picking",
-    Shipped: "shipped",
-    Packed: "packed",
-  }[order.status] || "processing";
-  return {
-    ...order,
-    initials,
-    statusClass,
-    priorityClass: order.priority.toLowerCase(),
-    updated: new Date(order.updatedAt).toLocaleString(),
-  };
-}
-
-function updateDatabaseStatus(state, message) {
-  const status = document.getElementById("databaseStatus");
-  status.dataset.state = state;
-  status.lastChild.textContent = message;
-}
-
-async function initializeDatabaseConnection() {
-  try {
-    const [inventory, orderRecords, nameRecords, movements] = await Promise.all([
-      apiRequest("/inventory"),
-      apiRequest("/orders"),
-      apiRequest("/approved-names"),
-      apiRequest("/inventory/movements"),
-    ]);
-    inventoryItems = inventory.map(mapDatabaseInventory);
-    orders = orderRecords.map(mapDatabaseOrder);
-    totalOrders = orders.length;
-    approvedNames = nameRecords.names;
-    inventoryMovements = movements.map((movement) => ({
-      ...movement,
-      time: new Date(movement.createdAt).toLocaleString(),
-    }));
-    updateApprovedNameOptions();
-    renderApprovedNameDisplays();
-    updateDatabaseStatus("connected", "PostgreSQL · Connected");
-    navigateTo(activePage);
-  } catch (error) {
-    console.error("Could not load PostgreSQL data.", error);
-    updateDatabaseStatus("disconnected", "PostgreSQL · Offline");
-    showToast(`Database connection failed: ${error.message}`);
+async function postWarehouseJson(path, data, failureMessage, method = "POST") {
+  const body = JSON.stringify(data);
+  const fingerprint = `${path}\n${body}`;
+  let key = pendingWarehouseWrites.get(fingerprint);
+  if (!key) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    pendingWarehouseWrites.set(fingerprint, key);
   }
-}
 
-async function adjustInventoryStock(sku, quantity) {
+  const request = new AbortController();
+  const timeout = window.setTimeout(() => request.abort(), warehouseRequestTimeout);
+  const unconfirmed = "The server did not confirm this change. Retry with the same details.";
   try {
-    const result = await apiRequest(`/inventory/${encodeURIComponent(sku)}/stock`, {
-      method: "PATCH",
-      body: JSON.stringify({ quantity }),
-    });
-    const item = inventoryItems.find((entry) => entry.sku === sku);
-    if (item) Object.assign(item, mapDatabaseInventory(result.item));
-    inventoryMovements.unshift({
-      ...result.movement,
-      time: new Date(result.movement.createdAt).toLocaleString(),
-    });
-    if (activePage === "Inventory") {
-      renderInventory(document.getElementById("inventorySearch")?.value ?? "");
-    } else if (activePage === "Dashboard") {
-      renderDashboard();
+    const response = await fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+      body,
+      signal: request.signal,
+    }).catch(() => { throw new Error(unconfirmed); });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status >= 400 && response.status < 500) {
+        pendingWarehouseWrites.delete(fingerprint);
+        throw new Error(payload?.error || failureMessage);
+      }
+      throw new Error(unconfirmed);
     }
-    if (document.getElementById("qrDetailDialog").open) openQrProduct(sku);
-    showToast(`${sku} stock updated by ${quantity > 0 ? "+" : ""}${quantity}.`);
-  } catch (error) {
-    console.error(`Could not update stock for ${sku}.`, error);
-    showToast(`Stock update failed: ${error.message}`);
+    if (!payload || typeof payload !== "object" || typeof (payload.id ?? payload.sku) !== "string") {
+      throw new Error(unconfirmed);
+    }
+    pendingWarehouseWrites.delete(fingerprint);
+    return { payload, replayed: response.headers.get("Idempotency-Replayed") === "true" };
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 
 function getWarehouseAssistantAnswer(question) {
   const normalizedQuestion = question.toLowerCase();
   if (/\b(out of stock|stockout|zero stock|no stock)\b/.test(normalizedQuestion)) {
+    if (!hasWarehouseData()) return "Inventory data is loading or unavailable. Check the warehouse data status and try again.";
     const outOfStockItems = inventoryItems.filter((item) => item.stock === 0);
     if (!outOfStockItems.length) {
-      return `No products are at zero stock among the ${inventoryItems.length} listed sample SKUs. The full catalog is not connected.`;
+      return `No products are at zero stock among the ${inventoryItems.length} listed SKUs for ${currentDistrict}.`;
     }
     return `Out of stock:\n${outOfStockItems.map((item) => `${item.name} (${item.sku})`).join("\n")}`;
   }
@@ -739,6 +809,7 @@ function getWarehouseAssistantAnswer(question) {
   }
 
   if (/\b(delayed|delay|late|behind schedule)\b/.test(normalizedQuestion)) {
+    if (!hasWarehouseData()) return "Order data is loading or unavailable. Check the warehouse data status and try again.";
     const delayedOrders = orders.filter((order) => /delay|late/i.test(order.status));
     const delayedRoutes = deliveryRoutes.filter((route) => /delay|late/i.test(`${route.status} ${route.delay}`));
     const orderSummary = delayedOrders.length
@@ -751,11 +822,12 @@ function getWarehouseAssistantAnswer(question) {
   }
 
   if (/\b(low inventory|low stock|reorder|below.*stock)\b/.test(normalizedQuestion)) {
+    if (!hasWarehouseData()) return "Inventory data is loading or unavailable. Check the warehouse data status and try again.";
     const lowStockItems = inventoryItems
       .filter((item) => item.stock <= item.reorder)
       .sort((first, second) => (first.stock - first.reorder) - (second.stock - second.reorder));
     if (!lowStockItems.length) {
-      return `No listed sample products are at or below their reorder point across ${inventoryItems.length} SKUs. The full catalog is not connected.`;
+      return `No listed products are at or below their reorder point across ${inventoryItems.length} SKUs for ${currentDistrict}.`;
     }
     return `Products at or below their reorder point:\n${lowStockItems.map((item) =>
       `${item.name} (${item.sku}) — ${item.stock} on hand; reorder point ${item.reorder}`,
@@ -768,6 +840,7 @@ function getWarehouseAssistantAnswer(question) {
 function appendWarehouseAssistantMessage(message, type) {
   const bubble = document.createElement("p");
   bubble.className = `assistant-message assistant-message-${type}`;
+  if (type === "user") bubble.translate = false;
   bubble.textContent = message;
   const messages = document.getElementById("assistantMessages");
   messages.appendChild(bubble);
@@ -797,13 +870,12 @@ function navigateTo(page, query = "") {
     if (isCurrentPage) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  document.getElementById("breadcrumbCurrent").textContent = page;
   setNavigationOpen(false);
 
   document.getElementById("breadcrumbCurrent").textContent = pageLabels[page] ?? page;
 
   if (page === "Dashboard") {
-    renderDashboard();
+    renderDashboard(query);
     focusPageHeading();
     return;
   }
@@ -859,7 +931,7 @@ function navigateTo(page, query = "") {
       <p>${description}</p>
       <button class="button button-primary placeholder-back" data-goto="Dashboard">← Back to dashboard</button>
     </section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>WarehouseOS Intelligence</strong></span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>Warehouse Intelligence</strong></span></footer>`;
   focusPageHeading();
 }
 
@@ -888,131 +960,306 @@ function renderGeneratedQrCodes(root = document) {
   });
 }
 
+function openAddProductDialog() {
+  document.getElementById("qrDetailDialog")?.close();
+  const dialog = document.getElementById("productDialog");
+  const form = document.getElementById("productForm");
+  delete form.dataset.editSku;
+  form.reset();
+  form.elements.sku.disabled = false;
+  document.getElementById("productDialogTitle").textContent = "Add product";
+  dialog.querySelector(".dialog-description").textContent = "Add a daily-use product and its cost, dates, and storage location.";
+  form.querySelector('[type="submit"]').textContent = "Add product";
+  dialog.querySelector(".form-error").hidden = true;
+  dialog.showModal();
+}
+
+function openEditProduct(sku) {
+  const item = inventoryItems.find((entry) => entry.sku === sku);
+  if (!item) {
+    showToast("No inventory item matches that SKU.");
+    return;
+  }
+  const dialog = document.getElementById("productDialog");
+  const form = document.getElementById("productForm");
+  form.dataset.editSku = item.sku;
+  document.getElementById("productDialogTitle").textContent = "Edit product";
+  dialog.querySelector(".dialog-description").textContent = "Update the product details and inventory totals.";
+  form.elements.sku.value = item.sku;
+  form.elements.sku.disabled = true;
+  form.elements.name.value = item.name;
+  form.elements.category.value = item.category;
+  form.elements.location.value = item.location;
+  form.elements.stock.value = item.stock;
+  form.elements.reorder.value = item.reorder;
+  form.elements.unitCost.value = Number(item.unitCost) || 0;
+  form.elements.manufactureDate.value = item.manufactureDate || "";
+  form.elements.expiryDate.value = item.expiryDate || "";
+  form.querySelector('[type="submit"]').textContent = "Save changes";
+  form.querySelector(".form-error").hidden = true;
+  document.getElementById("qrDetailDialog")?.close();
+  dialog.showModal();
+}
+
 function openQrProduct(sku) {
   const item = inventoryItems.find((entry) => entry.sku === sku);
   if (!item) {
     showToast("No inventory item matches that QR code.");
     return;
   }
-  const movements = inventoryMovements.filter((movement) => movement.sku === item.sku).slice(0, 4);
-  document.getElementById("qrDetailTitle").textContent = item.name;
+  const detailDialog = document.getElementById("qrDetailDialog");
+  detailDialog.dataset.sku = item.sku;
+  const title = document.getElementById("qrDetailTitle");
+  title.translate = false;
+  title.textContent = item.name;
+  const movementDate = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: "medium", timeStyle: "short" });
   document.getElementById("qrDetailContent").innerHTML = `
     <div class="qr-detail-grid">
-      <div class="qr-detail-code">${createQrMarkup(item.sku, 150)}<strong>${item.sku}</strong></div>
+      <div class="qr-detail-code">${createQrMarkup(item.sku, 150)}<strong translate="no">${escapeHTML(item.sku)}</strong></div>
       <div class="qr-detail-info">
         <div><strong>Category</strong><span>${escapeHTML(item.category)}</span></div>
         <div><strong>On hand</strong><span>${item.stock} units</span></div>
-        <div><strong>Storage location</strong><span>${escapeHTML(item.location)}</span></div>
+        <div><strong>Storage location</strong><span translate="no">${escapeHTML(item.location)}</span></div>
         <div><strong>Stock status</strong><span>${escapeHTML(item.status)}</span></div>
         <div><strong>Reorder point</strong><span>${item.reorder} units</span></div>
-        <div><strong>Unique QR</strong><span>${escapeHTML(item.sku)}</span></div>
+        <div><strong>Unit cost</strong><span>₹${(Number(item.unitCost) || 0).toLocaleString("en-IN")}</span></div>
+        <div><strong>Inventory amount</strong><span>₹${((Number(item.stock) || 0) * (Number(item.unitCost) || 0)).toLocaleString("en-IN")}</span></div>
+        <div><strong>Manufacture date</strong><span>${escapeHTML(item.manufactureDate || "Not set")}</span></div>
+        <div><strong>Expiry date</strong><span>${escapeHTML(item.expiryDate || "Not set")}</span></div>
+        <div><strong>Unique QR</strong><span translate="no">${escapeHTML(item.sku)}</span></div>
       </div>
     </div>
-    <div class="qr-stock-control"><label class="form-field" style="margin:0;max-width:90px">Stock change<input id="qrStockQuantity" type="number" value="1" /></label><button class="button button-primary" type="button" data-adjust-qr="${escapeHTML(item.sku)}">Update stock</button><span class="summary-note">Use a negative value for outbound movement.</span></div>
-    <div class="qr-movement"><h3>Recent movement</h3>${movements.length ? movements.map((movement) => `<div class="movement-row"><strong>${escapeHTML(movement.direction)}</strong><span>${movement.quantity} units</span><span>${escapeHTML(movement.location)}</span><span>${escapeHTML(movement.time)}</span></div>`).join("") : '<div class="empty-state">No movement recorded.</div>'}</div>`;
-  const detailDialog = document.getElementById("qrDetailDialog");
-  renderGeneratedQrCodes(detailDialog);
+    <form id="qrStockForm" data-sku="${escapeHTML(item.sku)}">
+      <div class="qr-stock-control"><label class="form-field" style="margin:0;max-width:90px">Stock change<input id="qrStockQuantity" name="quantity" type="number" value="1" required /></label><button class="button button-primary" type="submit" ${warehouseDataState === "ready" && !stockAdjustmentPending ? "" : "disabled"}>Update stock</button><span class="summary-note">Use a negative value for outbound movement.</span></div>
+      <p class="form-error" role="alert" hidden></p>
+    </form>
+    <form class="qr-product-edit-form" id="qrProductEditForm" data-sku="${escapeHTML(item.sku)}">
+      <h3>Edit product details</h3>
+      <div class="qr-product-edit-grid">
+        <label class="form-field">Product name<input name="name" type="text" maxlength="80" value="${escapeHTML(item.name)}" required /></label>
+        <label class="form-field">Category<select name="category" required><option value="Finished goods" ${item.category === "Finished goods" ? "selected" : ""}>Finished goods</option><option value="Raw materials" ${item.category === "Raw materials" ? "selected" : ""}>Raw materials</option><option value="Packaging" ${item.category === "Packaging" ? "selected" : ""}>Packaging</option><option value="Hardware" ${item.category === "Hardware" ? "selected" : ""}>Hardware</option><option value="Supplies" ${item.category === "Supplies" ? "selected" : ""}>Supplies</option></select></label>
+        <label class="form-field">Storage location<input name="location" type="text" maxlength="30" value="${escapeHTML(item.location)}" required /></label>
+        <label class="form-field">Current stock<input name="stock" type="number" min="0" max="2147483647" value="${item.stock}" required /></label>
+        <label class="form-field">Reorder point<input name="reorder" type="number" min="0" max="2147483647" value="${item.reorder}" required /></label>
+        <label class="form-field">Unit cost (₹)<input name="unitCost" type="number" min="0" max="100000000" step="0.01" value="${Number(item.unitCost) || 0}" required /></label>
+        <label class="form-field">Manufacture date<input name="manufactureDate" type="date" value="${escapeHTML(item.manufactureDate || "")}" required /></label>
+        <label class="form-field">Expiry date<input name="expiryDate" type="date" value="${escapeHTML(item.expiryDate || "")}" required /></label>
+      </div>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" data-open-add-product>Add new product</button><button class="button button-primary" type="submit">Save product changes</button></div>
+    </form>
+    <div class="qr-movement"><h3>Recent movement</h3>${item.movements.length ? item.movements.map((movement) => `
+      <div class="movement-row"><strong>${escapeHTML(movement.direction)}</strong><span>${movement.quantity} units</span><span translate="no">${escapeHTML(movement.location)}</span><span>${escapeHTML(movement.movedAt ? movementDate.format(new Date(movement.movedAt)) : movement.time)}</span></div>
+    `).join("") : '<div class="empty-state">No movement recorded.</div>'}</div>`;
   if (!detailDialog.open) detailDialog.showModal();
+  renderGeneratedQrCodes(detailDialog);
 }
 
-let qrCameraStream = null;
-let qrScanTimer = null;
+const qrScannerDialog = document.getElementById("qrScannerDialog");
+const qrScannerInput = document.getElementById("qrScannerInput");
+const qrCameraPreview = document.getElementById("qrCameraPreview");
+const qrCameraStatus = document.getElementById("qrCameraStatus");
+const qrScanFrame = document.getElementById("qrScanFrame");
+const qrCameraStart = document.getElementById("startQrCamera");
+const qrImageUpload = document.getElementById("qrImageUpload");
+const qrCanvas = document.createElement("canvas");
+let qrNativeDetector;
+let qrScanSession = null;
+
+function openQrScanner() {
+  if (qrScannerDialog.open) return;
+  closeQrScanSession();
+  qrScanSession = {};
+  qrScannerInput.value = "";
+  qrCameraStatus.textContent = "Camera preview";
+  qrScannerDialog.showModal();
+  qrScannerInput.focus();
+}
+
+function isQrScanActive(session) {
+  return Boolean(session && qrScanSession === session && qrScannerDialog.open);
+}
+
+function finishQrScan(value) {
+  const query = value.trim().toUpperCase();
+  const exactSku = inventoryItems.find((entry) => entry.sku === value);
+  let matches = exactSku ? [exactSku] : [];
+  if (!exactSku && query) {
+    matches = inventoryItems.filter((entry) => entry.sku.toUpperCase() === query);
+    if (!matches.length) matches = inventoryItems.filter((entry) => entry.name.toUpperCase() === query);
+  }
+  if (matches.length !== 1) {
+    if (!query) qrCameraStatus.textContent = "Enter a SKU or product name.";
+    else if (matches.length > 1) qrCameraStatus.textContent = "Multiple products match. Enter the exact SKU.";
+    else qrCameraStatus.textContent = "No inventory item matches that QR code.";
+    return false;
+  }
+  closeQrScanSession();
+  qrScannerDialog.close();
+  openQrProduct(matches[0].sku);
+  return true;
+}
+
+async function readQrCode(source, width, height) {
+  if (qrNativeDetector === undefined) {
+    qrNativeDetector = null;
+    if (typeof BarcodeDetector === "function") {
+      try {
+        qrNativeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+      } catch {
+        // The native detector may be present on devices that cannot use it.
+      }
+    }
+  }
+  if (qrNativeDetector) {
+    try {
+      const [code] = await qrNativeDetector.detect(source);
+      if (code?.rawValue) return code.rawValue;
+    } catch {
+      qrNativeDetector = null;
+    }
+  }
+  if (typeof jsQR !== "function") {
+    if (qrNativeDetector) return "";
+    throw new Error("QR decoding is unavailable.");
+  }
+
+  const scale = Math.min(1, 1920 / Math.max(width, height));
+  qrCanvas.width = Math.max(1, Math.round(width * scale));
+  qrCanvas.height = Math.max(1, Math.round(height * scale));
+  const context = qrCanvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("QR decoding is unavailable.");
+  context.drawImage(source, 0, 0, qrCanvas.width, qrCanvas.height);
+  const pixels = context.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+  return jsQR(pixels.data, pixels.width, pixels.height)?.data ?? "";
+}
+
+async function scanQrFrame(session, stream) {
+  if (!isQrScanActive(session) || session.stream !== stream) return;
+  if (qrCameraPreview.videoWidth) {
+    try {
+      const value = await readQrCode(qrCameraPreview, qrCameraPreview.videoWidth, qrCameraPreview.videoHeight);
+      if (!isQrScanActive(session) || session.stream !== stream) return;
+      if (value && finishQrScan(value)) return;
+    } catch {
+      if (isQrScanActive(session) && session.stream === stream) {
+        resetQrCamera(session);
+        qrCameraStatus.textContent = "Camera QR scan unavailable. Upload an image or enter the SKU.";
+      }
+      return;
+    }
+  }
+  session.timer = window.setTimeout(() => void scanQrFrame(session, stream), 700);
+}
 
 async function startQrCamera() {
-  const video = document.getElementById("qrCameraPreview");
-  const status = document.getElementById("qrCameraStatus");
-  const frame = document.getElementById("qrScanFrame");
+  const session = qrScanSession;
+  if (!isQrScanActive(session) || qrCameraStart.disabled) return;
   if (!navigator.mediaDevices?.getUserMedia) {
-    status.textContent = "Camera unavailable. Upload a QR image or enter the SKU.";
+    qrCameraStatus.textContent = "Camera unavailable. Upload a QR image or enter the SKU.";
     return;
   }
+  qrCameraStart.disabled = true;
+  qrCameraStatus.textContent = "Waiting for camera access…";
+
   try {
-    qrCameraStream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" } },
       audio: false,
     });
-    video.srcObject = qrCameraStream;
-    video.hidden = false;
-    frame.hidden = false;
-    status.textContent = "Camera active — point at a QR code";
-    const detector = "BarcodeDetector" in window
-      ? new BarcodeDetector({ formats: ["qr_code"] })
-      : null;
-    const scanCanvas = document.createElement("canvas");
-    const scanContext = scanCanvas.getContext("2d", { willReadFrequently: true });
-    qrScanTimer = window.setInterval(async () => {
-      if (!video.videoWidth) return;
-      try {
-        let rawValue = "";
-        if (detector) {
-          const codes = await detector.detect(video);
-          if (codes.length) rawValue = codes[0].rawValue.trim();
-        } else if (typeof jsQR === "function" && scanContext) {
-          scanCanvas.width = video.videoWidth;
-          scanCanvas.height = video.videoHeight;
-          scanContext.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
-          const scan = jsQR(
-            scanContext.getImageData(0, 0, scanCanvas.width, scanCanvas.height).data,
-            scanCanvas.width,
-            scanCanvas.height,
-          );
-          if (scan) rawValue = scan.data.trim();
-        }
-        if (!rawValue) return;
-        stopQrCamera();
-        document.getElementById("qrScannerDialog").close();
-        const item = inventoryItems.find((entry) =>
-          entry.sku.toUpperCase() === rawValue.toUpperCase() ||
-          entry.name.toUpperCase() === rawValue.toUpperCase()
-        );
-        if (item) openQrProduct(item.sku);
-        else showToast(`Scanned unrecognized QR: ${rawValue}`);
-      } catch (error) {
-        console.warn("QR frame could not be decoded.", error);
-      }
-    }, 700);
-  } catch (error) {
-    console.warn("Camera permission or device error.", error);
-    status.textContent = "Camera access unavailable. Upload a QR image or enter the SKU.";
+    if (!isQrScanActive(session)) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    session.stream = stream;
+    qrCameraPreview.srcObject = stream;
+    qrCameraPreview.hidden = false;
+    qrScanFrame.hidden = false;
+    qrCameraStatus.textContent = "Point the camera at a QR code.";
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener("ended", () => {
+        if (!isQrScanActive(session) || session.stream !== stream) return;
+        resetQrCamera(session);
+        qrCameraStatus.textContent = "Camera disconnected. Upload an image or enter the SKU.";
+      }, { once: true });
+    }
+    void scanQrFrame(session, stream);
+  } catch {
+    if (isQrScanActive(session)) {
+      resetQrCamera(session);
+      qrCameraStatus.textContent = "Camera access unavailable. Upload a QR image or enter the SKU.";
+    }
   }
 }
 
-function stopQrCamera() {
-  if (qrScanTimer) window.clearInterval(qrScanTimer);
-  qrScanTimer = null;
-  if (qrCameraStream) qrCameraStream.getTracks().forEach((track) => track.stop());
-  qrCameraStream = null;
-  const video = document.getElementById("qrCameraPreview");
-  if (video) {
-    video.pause();
-    video.srcObject = null;
-    video.hidden = true;
+function resetQrCamera(session) {
+  window.clearTimeout(session.timer);
+  session.stream?.getTracks().forEach((track) => track.stop());
+  session.stream = null;
+  qrCameraPreview.pause();
+  qrCameraPreview.srcObject = null;
+  qrCameraPreview.hidden = true;
+  qrScanFrame.hidden = true;
+  qrCameraStart.disabled = false;
+}
+
+function closeQrScanSession() {
+  if (!qrScanSession) return;
+  resetQrCamera(qrScanSession);
+  qrScanSession = null;
+}
+
+async function scanQrImage() {
+  const session = qrScanSession;
+  const file = qrImageUpload.files?.[0];
+  qrImageUpload.value = "";
+  if (!file || !isQrScanActive(session)) return;
+  const request = Symbol();
+  session.upload = request;
+  qrCameraStatus.textContent = "Reading QR image…";
+
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (!isQrScanActive(session) || session.upload !== request) return;
+    const value = await readQrCode(image, image.naturalWidth, image.naturalHeight);
+    if (!isQrScanActive(session) || session.upload !== request) return;
+    if (value) finishQrScan(value);
+    else qrCameraStatus.textContent = "No QR code found in that image.";
+  } catch {
+    if (isQrScanActive(session) && session.upload === request) {
+      qrCameraStatus.textContent = "The QR image could not be read.";
+    }
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
-function setNavigationOpen(isOpen) {
+function setNavigationOpen(isOpen, restoreFocus = false) {
   document.getElementById("appShell").classList.toggle("nav-open", isOpen);
   document.getElementById("sidebar").classList.toggle("mobile-open", isOpen);
   const menuButton = document.getElementById("mobileMenu");
   menuButton.setAttribute("aria-expanded", String(isOpen));
   menuButton.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+  if (isOpen) document.querySelector('#sidebar .nav-link[aria-current="page"]')?.focus();
+  else if (restoreFocus) menuButton.focus();
 }
 
 function renderInventory(query = "") {
-  const search = query.trim().toLowerCase();
-  const visibleItems = inventoryItems.filter((item) =>
-    [item.sku, item.name, item.category, item.location].some((value) => value.toLowerCase().includes(search)),
-  );
-  const lowStock = inventoryItems.filter((item) => item.status !== "Healthy").length;
+  const lowStock = countLowStock();
+  const inventoryValue = calculateInventoryValue();
   pageContent.innerHTML = `
     <div class="page-title-row">
       <div><div class="eyebrow"><span class="eyebrow-line"></span>QR INVENTORY CONTROL</div><h1>Inventory</h1><p class="page-subtitle">Scan, locate, update, and track every product.</p></div>
-      <div class="title-actions"><button class="button button-secondary" id="inventoryExport"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Export stock</button><button class="button button-primary" id="openQrScanner"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M7 12h10"/></svg>Scan QR code</button></div>
+      <div class="title-actions"><button class="button button-secondary" id="inventoryExport" ${hasWarehouseData() ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Export stock</button><button class="button button-secondary" id="addProductButton" ${warehouseDataState === "ready" || warehouseDataState === "sample" ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>Add product</button><button class="button button-primary" id="openQrScanner"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M7 12h10"/></svg>Scan QR code</button></div>
     </div>
     <div class="inventory-summary">
-      <article class="metric-card"><span class="metric-label">Products</span><div class="metric-value">${inventoryItems.length}</div><span class="summary-note">Stored in PostgreSQL</span></article>
-      <article class="metric-card"><span class="metric-label">Low stock</span><div class="metric-value">${lowStock}</div><span class="summary-note summary-warning">Items below reorder point</span></article>
-      <article class="metric-card"><span class="metric-label">Units on hand</span><div class="metric-value">${inventoryItems.reduce((sum, item) => sum + item.stock, 0).toLocaleString()}</div><span class="summary-note">At ${escapeHTML(currentDistrict)}, Telangana</span></article>
+      <article class="metric-card"><span class="metric-label">Inventory SKUs</span><div class="metric-value">${formatWarehouseCount(inventoryItems.length)}</div><span class="summary-note">Products in this district</span></article>
+      <article class="metric-card"><span class="metric-label">Low stock</span><div class="metric-value">${formatWarehouseCount(lowStock)}</div><span class="summary-note summary-warning">Items at or below reorder point</span></article>
+      <article class="metric-card"><span class="metric-label">Units on hand</span><div class="metric-value">${formatWarehouseCount(inventoryItems.reduce((sum, item) => sum + item.stock, 0))}</div><span class="summary-note">At ${escapeHTML(currentDistrict)}, Telangana</span></article>
+      <article class="metric-card"><span class="metric-label">Total inventory value</span><div class="metric-value" title="₹${Math.round(inventoryValue).toLocaleString("en-IN")}">${formatInventoryValue(inventoryValue)}</div><span class="summary-note">Stock × unit cost</span></article>
     </div>
     <section class="panel slot-allocation-panel">
       <div class="panel-heading inventory-heading"><div><h2>Smart slot allocation</h2><p>Recommend a storage location for incoming stock using movement, weight, and similar products.</p></div><span class="live-badge"><span></span>SAMPLE RULES</span></div>
@@ -1030,13 +1277,26 @@ function renderInventory(query = "") {
     </section>
     <section class="panel inventory-panel">
       <div class="panel-heading inventory-heading"><div><h2>Stock overview</h2><p>Unique QR identity, live quantity, and storage location.</p></div><label class="table-search"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input id="inventorySearch" type="search" aria-label="Search inventory" placeholder="Search inventory..." value="${escapeHTML(query)}" /></label></div>
-      <div class="table-wrap"><table><thead><tr><th>QR</th><th>SKU</th><th>PRODUCT</th><th>CATEGORY</th><th>ON HAND</th><th>REORDER POINT</th><th>LOCATION</th><th>STATUS</th><th></th></tr></thead><tbody>${visibleItems.map((item) => `
-        <tr><td><button class="qr-mini-button" data-open-qr="${escapeHTML(item.sku)}" aria-label="Open QR for ${escapeHTML(item.name)}">${createQrMarkup(item.sku, 34)}</button></td><td class="order-id">${escapeHTML(item.sku)}</td><td class="inventory-product">${escapeHTML(item.name)}</td><td>${escapeHTML(item.category)}</td><td class="${item.stock <= item.reorder ? "stock-low" : ""}">${item.stock} units</td><td>${item.reorder} units</td><td><span class="location-pill">${escapeHTML(item.location)}</span></td><td><span class="status-pill status-${item.statusClass}">${escapeHTML(item.status)}</span></td><td><button class="restock-button" data-open-qr="${escapeHTML(item.sku)}">View / update</button></td></tr>
-      `).join("")}</tbody></table>${visibleItems.length ? "" : '<div class="empty-state">No inventory items match your search.</div>'}</div>
-      <div class="table-footer"><span>Showing <strong>${visibleItems.length}</strong> of <strong>${inventoryItems.length}</strong> database products</span><span>Stored in PostgreSQL</span></div>
+      <div class="table-wrap"><table><thead><tr><th>QR</th><th>SKU</th><th>PRODUCT</th><th>CATEGORY</th><th>ON HAND</th><th>REORDER POINT</th><th>LOCATION</th><th>UNIT COST</th><th>AMOUNT</th><th>STATUS</th><th></th></tr></thead><tbody id="inventoryTable"></tbody></table><div class="empty-state" id="inventoryEmpty" hidden></div></div>
+      <div class="table-footer"><span id="inventoryCount"></span></div>
     </section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>WarehouseOS Intelligence</strong></span></footer>`;
-  renderGeneratedQrCodes(pageContent);
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>Warehouse Intelligence</strong></span></footer>`;
+  renderInventoryRows(query);
+}
+
+function renderInventoryRows(query) {
+  const search = query.trim().toLowerCase();
+  const visibleItems = inventoryItems.filter((item) => matchesInventorySearch(item, search));
+  const table = document.getElementById("inventoryTable");
+  table.innerHTML = visibleItems.map((item) => `
+    <tr><td><button class="qr-mini-button" data-open-qr="${escapeHTML(item.sku)}" aria-label="Open QR for ${escapeHTML(item.name)}">${createQrMarkup(item.sku, 34)}</button></td><td class="order-id" translate="no">${escapeHTML(item.sku)}</td><td class="inventory-product" translate="no">${escapeHTML(item.name)}</td><td>${escapeHTML(item.category)}</td><td class="${item.stock <= item.reorder ? "stock-low" : ""}">${item.stock} units</td><td>${item.reorder} units</td><td><span class="location-pill" translate="no">${escapeHTML(item.location)}</span></td><td>₹${(Number(item.unitCost) || 0).toLocaleString("en-IN")}</td><td>₹${((Number(item.stock) || 0) * (Number(item.unitCost) || 0)).toLocaleString("en-IN")}</td><td><span class="status-pill status-${escapeHTML(item.statusClass)}">${escapeHTML(item.status)}</span></td><td><span class="table-actions"><button class="restock-button" data-open-qr="${escapeHTML(item.sku)}">View</button><button class="restock-button" data-edit-product="${escapeHTML(item.sku)}">Edit</button></span></td></tr>
+  `).join("");
+  const inventoryEmpty = document.getElementById("inventoryEmpty");
+  inventoryEmpty.textContent = warehouseEmptyMessage("inventory items", search);
+  inventoryEmpty.hidden = visibleItems.length > 0;
+  document.getElementById("inventoryCount").innerHTML =
+    `Showing <strong>${visibleItems.length}</strong> of <strong>${formatWarehouseCount(inventoryItems.length)}</strong> SKUs`;
+  renderGeneratedQrCodes(table);
 }
 
 function getStorageSlotRecommendations(category, movement, weight) {
@@ -1192,7 +1452,7 @@ function renderExpiryDashboard() {
       </tbody></table></div>
       <div class="report-disclaimer">Illustrative rule-based estimate = lot units × sample unit cost for expired and ≤30-day lots. It is not an AI forecast or accounting valuation; replace demo lots with verified batch, date, and cost data.</div>
     </section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>FEFO applied to valid, saleable lots only</span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>FEFO applied to valid, saleable lots only</span></footer>`;
 }
 
 function renderGlobalSearchResults(query) {
@@ -1206,7 +1466,7 @@ function renderGlobalSearchResults(query) {
 
   const matches = [
     ...inventoryItems
-      .filter((item) => [item.sku, item.name, item.category, item.location].some((value) => value.toLowerCase().includes(normalizedQuery)))
+      .filter((item) => matchesInventorySearch(item, normalizedQuery))
       .slice(0, 5)
       .map((item) => ({
         page: "Inventory",
@@ -1214,7 +1474,7 @@ function renderGlobalSearchResults(query) {
         details: `${item.category} · ${item.stock} units · ${item.status}`,
       })),
     ...orders
-      .filter((order) => [order.id, order.customer, order.status, order.priority].some((value) => value.toLowerCase().includes(normalizedQuery)))
+      .filter((order) => matchesOrderSearch(order, normalizedQuery))
       .slice(0, 5)
       .map((order) => ({
         page: "Orders",
@@ -1252,7 +1512,7 @@ function setNotificationsOpen(isOpen) {
 }
 
 function updateNotificationCount() {
-  const unreadCount = notificationPanel.querySelectorAll(".notification-item.unread").length;
+  const unreadCount = notificationPanel.querySelectorAll(".notification-item.unread:not([hidden])").length;
   const count = notificationButton.querySelector(".notification-count");
   count.textContent = unreadCount;
   count.hidden = unreadCount === 0;
@@ -1263,27 +1523,38 @@ function updateNotificationCount() {
   document.getElementById("markNotificationsRead").disabled = unreadCount === 0;
 }
 
+function updateInventoryAlerts() {
+  const count = countLowStock();
+  const badge = document.getElementById("inventoryAlertCount");
+  if (badge) {
+    badge.textContent = count.toLocaleString();
+    badge.hidden = count === 0;
+  }
+  const alert = notificationPanel.querySelector('[data-notification-page="Inventory"]');
+  alert.hidden = count === 0;
+  alert.querySelector(".notification-item-copy > span").textContent =
+    count === 1 ? "1 product is at or below its reorder point." : `${count} products are at or below their reorder point.`;
+  alert.querySelector(".notification-item-copy > small").textContent =
+    `Inventory · ${warehouseDataState === "sample" ? "Sample data" : currentDistrict}`;
+  updateNotificationCount();
+}
+
 function renderOrdersPage(query = "") {
-  const normalizedQuery = query.trim().toLowerCase();
-  const visibleOrders = orders.filter((order) =>
-    [order.id, order.customer, order.status, order.priority].some((value) => value.toLowerCase().includes(normalizedQuery)),
-  );
   pageContent.innerHTML = `
     <div class="page-title-row">
       <div><div class="eyebrow"><span class="eyebrow-line"></span>FULFILLMENT QUEUE</div><h1>Order management</h1><p class="page-subtitle">Track active orders from picking through delivery.</p></div>
-      <button class="button button-primary" id="ordersNewButton"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>New order</button>
+      <button class="button button-primary" id="ordersNewButton" ${warehouseDataState === "ready" ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>New order</button>
     </div>
     <section class="panel orders-panel">
-      <div class="panel-heading orders-heading"><div><h2>Order queue</h2><p>${totalOrders.toLocaleString()} orders stored in PostgreSQL</p></div><span class="demo-live-pill"><i></i>DATABASE</span></div>
-      <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>ITEMS</th><th>STATUS</th><th>PRIORITY</th><th>LAST UPDATED</th></tr></thead><tbody>${visibleOrders.map((order, index) => `
-        <tr><td class="order-id">${escapeHTML(order.id)}</td><td><span class="customer-cell"><span class="customer-avatar avatar-${(index % 5) + 1}">${escapeHTML(order.initials)}</span>${escapeHTML(order.customer)}</span></td><td>${order.items} items</td><td><span class="status-pill status-${order.statusClass}">${escapeHTML(order.status)}</span></td><td><span class="priority-pill priority-${order.priorityClass}">${escapeHTML(order.priority)}</span></td><td>${escapeHTML(order.updated)}</td></tr>
-      `).join("")}</tbody></table>${visibleOrders.length ? "" : '<div class="empty-state">No orders match your search.</div>'}</div>
-      <div class="table-footer"><span>Showing <strong>${visibleOrders.length}</strong> of <strong>${totalOrders.toLocaleString()}</strong> database orders</span><span>Stored in PostgreSQL</span></div>
+      <div class="panel-heading orders-heading"><div><h2>Order queue</h2><p>${escapeHTML(currentDistrict)}, Telangana</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>ITEMS</th><th>STATUS</th><th>PRIORITY</th><th>LAST UPDATED</th></tr></thead><tbody id="ordersTable"></tbody></table><div class="empty-state" id="ordersEmpty" hidden></div></div>
+      <div class="table-footer"><span id="ordersCount"></span></div>
     </section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>WarehouseOS Intelligence</strong></span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>Warehouse Intelligence</strong></span></footer>`;
+  renderOrders(query);
 }
 
-function renderLogistics(optimized = false) {
+function renderLogistics(optimized = routesOptimized) {
   const displayedRoutes = optimized
     ? [...deliveryRoutes].sort((first, second) => first.stops - second.stops)
     : deliveryRoutes;
@@ -1306,7 +1577,7 @@ function renderLogistics(optimized = false) {
       `).join("")}</tbody></table></div>
       <div class="table-footer"><span>Showing <strong>4</strong> sample routes · <strong>14</strong> vehicles available</span><span>GPS and telematics integrations not connected</span></div>
     </section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>WarehouseOS Intelligence</strong></span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>All systems operational</span><span>Powered by <strong>Warehouse Intelligence</strong></span></footer>`;
 }
 
 function renderForecasts() {
@@ -1335,10 +1606,11 @@ function renderForecasts() {
         <div class="recommendation-item"><span class="recommendation-number">03</span><div><strong>Maintain current staffing midweek</strong><p>Wednesday and Thursday volumes are expected to remain steady.</p></div></div>
       </section>
     </div>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Forecast refreshed today</span><span>Powered by <strong>WarehouseOS Intelligence</strong></span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Forecast refreshed today</span><span>Powered by <strong>Warehouse Intelligence</strong></span></footer>`;
 }
 
-function renderDashboard() {
+function renderDashboard(query = "") {
+  const inventoryValue = calculateInventoryValue();
   const dateLocale = currentLanguage === "te" ? "te-IN" : currentLanguage === "hi" ? "hi-IN" : "en-IN";
   const date = new Intl.DateTimeFormat(dateLocale, {
     weekday: "long",
@@ -1377,23 +1649,21 @@ function renderDashboard() {
     { month: "Oct", fulfillment: 83, delivery: 78, utilization: 79 },
     { month: "Nov", fulfillment: 94, delivery: 89, utilization: 82 },
   ];
-  const inventoryUnits = inventoryItems.reduce((sum, item) => sum + item.stock, 0);
-  const lowStock = inventoryItems.filter((item) => item.status !== "Healthy").length;
-  const orderRows = orders.slice(0, 4);
+  const lowStock = countLowStock();
 
   pageContent.innerHTML = `
     <div class="page-title-row dashboard-title">
       <div><div class="eyebrow"><span class="eyebrow-line"></span>${escapeHTML(date)} <span class="demo-chip">SAMPLE WORKSPACE</span></div><h1>Warehouse overview</h1><p class="page-subtitle">A clear view of inventory, fulfillment, and fleet performance across ${escapeHTML(currentDistrict)}, Telangana.</p></div>
-      <div class="title-actions"><button class="button button-secondary" id="exportButton"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Export report</button><button class="button button-primary" id="createOrderButton"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>New order</button></div>
+      <div class="title-actions"><button class="button button-secondary" id="exportButton" ${hasWarehouseData() ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Export report</button><button class="button button-primary" id="createOrderButton" ${warehouseDataState === "ready" ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>New order</button></div>
     </div>
-    <div class="section-heading dashboard-section-heading"><div><h2>Operational snapshot</h2><p>Key performance indicators · Last updated just now</p></div><label class="date-filter"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/></svg><select id="dashboardPeriod" aria-label="Dashboard date range"><option>Today</option><option>This week</option><option>This month</option></select></label></div>
+    <div class="section-heading dashboard-section-heading"><div><h2>Operational snapshot</h2><p>District inventory and fulfillment · Sample performance figures</p></div></div>
     <div class="metrics-grid enterprise-metrics">
-      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Total products</span><span class="metric-icon icon-violet"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.6 8.2-4.6M12 12.5V21"/></svg></span></span><strong class="metric-value">1,246</strong><span class="kpi-bottom"><span class="trend-positive">↑ 4.8%</span><span>vs. last month</span></span></button>
-      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Total inventory value</span><span class="metric-icon icon-green currency-icon" aria-hidden="true">₹</span></span><strong class="metric-value">₹1.25 Cr</strong><span class="kpi-bottom"><span class="trend-positive">↑ 6.2%</span><span>vs. last month</span></span></button>
-      <button class="metric-card kpi-card" data-goto="Orders"><span class="kpi-top"><span class="metric-label">Total orders</span><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v13.5H4.5V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M8 3v3M16 3v3M4.5 9.5h15M8 13h3M8 16.5h6"/></svg></span></span><strong class="metric-value">${totalOrders.toLocaleString()}</strong><span class="kpi-bottom"><span class="trend-positive">↑ 12.5%</span><span>vs. yesterday</span></span></button>
-      <button class="metric-card kpi-card" data-goto="Orders"><span class="kpi-top"><span class="metric-label">Pending orders</span><span class="metric-icon icon-orange"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span></span><strong class="metric-value">86</strong><span class="kpi-bottom"><span class="metric-neutral">14 need attention</span><span>in the queue</span></span></button>
+      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Total products</span><span class="metric-icon icon-violet"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.6 8.2-4.6M12 12.5V21"/></svg></span></span><strong class="metric-value">${formatWarehouseCount(inventoryItems.length)}</strong><span class="kpi-bottom">SKUs in this district</span></button>
+      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Total inventory value</span><span class="metric-icon icon-green currency-icon" aria-hidden="true">₹</span></span><strong class="metric-value" title="₹${Math.round(inventoryValue).toLocaleString("en-IN")}">${formatInventoryValue(inventoryValue)}</strong><span class="kpi-bottom">Calculated from stock and unit cost</span></button>
+      <button class="metric-card kpi-card" data-goto="Orders"><span class="kpi-top"><span class="metric-label">Total orders</span><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v13.5H4.5V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M8 3v3M16 3v3M4.5 9.5h15M8 13h3M8 16.5h6"/></svg></span></span><strong class="metric-value">${formatWarehouseCount(orders.length)}</strong><span class="kpi-bottom">Orders in this district</span></button>
+      <button class="metric-card kpi-card" data-goto="Orders"><span class="kpi-top"><span class="metric-label">Pending orders</span><span class="metric-icon icon-orange"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span></span><strong class="metric-value">${formatWarehouseCount(countPendingOrders())}</strong><span class="kpi-bottom">Awaiting shipment</span></button>
       <button class="metric-card kpi-card" data-goto="Logistics"><span class="kpi-top"><span class="metric-label">Completed deliveries</span><span class="metric-icon icon-green"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6.5h11.5v11H3zM14.5 10h4l2.5 3v4.5h-6.5z"/><circle cx="7.5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="m8 11 2.3 2.3L15 9"/></svg></span></span><strong class="metric-value">326</strong><span class="kpi-bottom"><span class="trend-positive">↑ 8.4%</span><span>today</span></span></button>
-      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Low stock products</span><span class="metric-icon icon-red"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5m0 3h.01"/></svg></span></span><strong class="metric-value">${String(lowStock).padStart(2, "0")}</strong><span class="kpi-bottom"><span class="trend-negative">Restock required</span><span>of 1,246 products</span></span></button>
+      <button class="metric-card kpi-card" data-goto="Inventory"><span class="kpi-top"><span class="metric-label">Low stock products</span><span class="metric-icon icon-red"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 21 20H3l9-16.5Z"/><path d="M12 9v4.5m0 3h.01"/></svg></span></span><strong class="metric-value">${formatWarehouseCount(lowStock)}</strong><span class="kpi-bottom">At or below reorder point</span></button>
       <button class="metric-card kpi-card" data-goto="IoT"><span class="kpi-top"><span class="metric-label">Warehouse utilization</span><span class="metric-icon icon-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M4 20V8l8-5 8 5v12H4Z"/><path d="M8 20v-7h8v7M4 9l8 5 8-5"/></svg></span></span><strong class="metric-value">82.4<span class="unit-percent">%</span></strong><span class="kpi-bottom"><span class="trend-positive">Optimal range</span><span>capacity used</span></span></button>
       <button class="metric-card kpi-card" data-goto="Logistics"><span class="kpi-top"><span class="metric-label">Delayed shipments</span><span class="metric-icon icon-red"><svg viewBox="0 0 24 24" fill="none"><path d="M3 6.5h11.5v11H3zM14.5 10h4l2.5 3v4.5h-6.5z"/><circle cx="7.5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M18 7v3m0 2h.01"/></svg></span></span><strong class="metric-value">08</strong><span class="kpi-bottom"><span class="trend-negative">3 require action</span><span>of 48 active routes</span></span></button>
     </div>
@@ -1402,10 +1672,10 @@ function renderDashboard() {
         <div class="line-chart-summary"><strong>8,374</strong><span class="trend-positive">↑ 12.5%</span><span>vs. previous week</span></div>
         <div class="enterprise-line-chart"><div class="line-axis"><span>1,800</span><span>1,350</span><span>900</span><span>450</span><span>0</span></div><div class="line-chart-plot"><div class="line-chart-grid"><i></i><i></i><i></i><i></i><i></i></div><svg viewBox="0 0 540 170" preserveAspectRatio="none" role="img" aria-label="Daily order volume line chart">${dailyPoints.map(({ x }) => `<line x1="${x}" x2="${x}" y1="12" y2="154" class="chart-guide"/>`).join("")}<polygon points="${areaPoints}" class="line-chart-area"/><polyline points="${linePoints}" class="line-chart-stroke"/>${dailyPoints.map(({ x, y, day, value }) => `<circle cx="${x}" cy="${y}" r="4" class="line-chart-point"><title>${day}: ${value.toLocaleString()} orders</title></circle>`).join("")}</svg><div class="line-axis-days">${dailyOrders.map(({ day }) => `<span>${day}</span>`).join("")}</div></div></div>
       </section>
-      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Inventory by category</h2><p>${inventoryUnits.toLocaleString()} tracked units · Product mix</p></div><button class="text-action" data-goto="Inventory">Inventory <span>→</span></button></div>
-        <div class="donut-content"><div class="donut-chart category-donut" role="img" aria-label="Inventory by category: Packaging 36%, Hardware 28%, Raw materials 22%, Finished goods 14%"><div class="donut-center"><strong>1,246</strong><span>products</span></div></div><div class="chart-legend-list">${categories.map((category) => `<div><span class="legend-label"><i style="--legend-color:${category.color}"></i>${category.name}</span><strong>${category.value}</strong></div>`).join("")}</div></div>
+      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Inventory by category</h2><p>Sample product mix</p></div><button class="text-action" data-goto="Inventory">Inventory <span>→</span></button></div>
+        <div class="donut-content"><div class="donut-chart category-donut" role="img" aria-label="Inventory by category distribution"><div class="donut-center"><strong>${formatWarehouseCount(inventoryItems.length)}</strong><span>products</span></div></div><div class="chart-legend-list">${categories.map((category) => `<div><span class="legend-label"><i style="--legend-color:${category.color}"></i>${category.name}</span><strong>${category.value}</strong></div>`).join("")}</div></div>
       </section>
-      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Order status distribution</h2><p>Fulfillment across all orders</p></div><span class="chart-period-label">1,284 orders</span></div>
+      <section class="panel chart-panel"><div class="panel-heading"><div><h2>Order status distribution</h2><p>Sample distribution across orders</p></div><span class="chart-period-label">1,284 orders</span></div>
         <div class="donut-content"><div class="donut-chart status-donut" role="img" aria-label="Order status distribution: 86 pending, 442 processing, 430 in transit, 326 delivered"><div class="donut-center"><strong>1,284</strong><span>total orders</span></div></div><div class="chart-legend-list">${statuses.map((status) => `<div><span class="legend-label"><i style="--legend-color:${status.color}"></i>${status.name}</span><strong>${status.value}</strong></div>`).join("")}</div></div>
       </section>
       <section class="panel chart-panel"><div class="panel-heading"><div><h2>Monthly warehouse performance</h2><p>Fulfillment, delivery, and space utilization</p></div><span class="chart-period-label">Last 6 months</span></div>
@@ -1422,8 +1692,13 @@ function renderDashboard() {
         <section class="panel delay-panel"><div class="panel-heading"><div><div class="panel-title-row"><h2>Shipment alerts</h2><span class="alert-count">8</span></div><p>3 shipments need immediate attention</p></div></div><div class="delay-alert"><span class="delay-indicator"></span><span><strong>ORD-7814 · 24 min delayed</strong><small>Traffic congestion · Outer Ring Road</small></span><button aria-label="View route ORD-7814" data-goto="Logistics">→</button></div><div class="delay-alert"><span class="delay-indicator"></span><span><strong>ORD-7798 · 17 min delayed</strong><small>Traffic conditions · ${currentDistrict}</small></span><button aria-label="View route ORD-7798" data-goto="Logistics">→</button></div></section>
       </aside>
     </section>
-    <section class="panel orders-panel dashboard-orders"><div class="panel-heading orders-heading"><div><h2>Recent orders</h2><p>Latest activity from the fulfillment queue</p></div><button class="text-action" data-goto="Orders">View all orders <span>→</span></button></div><div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>ITEMS</th><th>STATUS</th><th>PRIORITY</th><th>LAST UPDATED</th></tr></thead><tbody id="ordersTable">${orderRows.map((order, index) => `<tr><td class="order-id">${escapeHTML(order.id)}</td><td><span class="customer-cell"><span class="customer-avatar avatar-${index + 1}">${escapeHTML(order.initials)}</span>${escapeHTML(order.customer)}</span></td><td>${order.items} items</td><td><span class="status-pill status-${order.statusClass}">${escapeHTML(order.status)}</span></td><td><span class="priority-pill priority-${order.priorityClass}">${escapeHTML(order.priority)}</span></td><td>${escapeHTML(order.updated)}</td></tr>`).join("")}</tbody></table><div class="empty-state hidden" id="ordersEmpty">No orders match your search.</div></div><div class="table-footer"><span>Showing <strong>${orderRows.length}</strong> recent orders · <strong>${totalOrders.toLocaleString()}</strong> database orders</span><span>Order records from PostgreSQL</span></div></section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Last refreshed just now</span></footer>`;
+    <section class="panel orders-panel dashboard-orders">
+      <div class="panel-heading orders-heading"><div><h2>Recent orders</h2><p>Latest activity from the fulfillment queue</p></div><button class="text-action" data-goto="Orders">View all orders <span>→</span></button></div>
+      <div class="table-wrap"><table><thead><tr><th>ORDER ID</th><th>CUSTOMER</th><th>ITEMS</th><th>STATUS</th><th>PRIORITY</th><th>LAST UPDATED</th></tr></thead><tbody id="ordersTable"></tbody></table><div class="empty-state" id="ordersEmpty" hidden></div></div>
+      <div class="table-footer"><span id="ordersCount"></span></div>
+    </section>
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Last refreshed just now</span></footer>`;
+  renderOrders(query);
 }
 
 const sensors = [
@@ -1491,10 +1766,11 @@ function renderIoT() {
       <p class="return-weight-note">Sample weights only · Connect a calibrated scale and returns system for real checks.</p>
     </section>
     <section class="panel inventory-panel"><div class="panel-heading inventory-heading"><div><h2>Sensor registry</h2><p>Sample device readings · Last simulated sync: just now</p></div><button class="button button-secondary" data-iot-refresh>Refresh sample</button></div><div class="table-wrap"><table><thead><tr><th>DEVICE</th><th>SENSOR TYPE</th><th>ZONE</th><th>READING</th><th>STATUS</th><th>LAST SYNC</th></tr></thead><tbody>${sensors.map((sensor) => `<tr><td class="order-id">${sensor.id}</td><td class="inventory-product">${sensor.name}</td><td>${sensor.zone}</td><td>${sensor.value}</td><td><span class="status-pill status-${sensor.className}">${sensor.status}</span></td><td>Just now · demo</td></tr>`).join("")}</tbody></table></div></section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Simulation mode · Not connected to physical devices</span><span>IoT data is illustrative</span></footer>`;
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Simulation mode · Not connected to physical devices</span><span>IoT data is illustrative</span></footer>`;
 }
 
 function renderReports() {
+  const inventoryValue = calculateInventoryValue();
   const performance = [
     { month: "Jun", fulfillment: 74, delivery: 66, utilization: 58 },
     { month: "Jul", fulfillment: 81, delivery: 73, utilization: 64 },
@@ -1504,11 +1780,11 @@ function renderReports() {
     { month: "Nov", fulfillment: 94, delivery: 89, utilization: 82 },
   ];
   pageContent.innerHTML = `
-    <div class="page-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span>OPERATIONS INTELLIGENCE · SAMPLE DATA</div><h1>Reports &amp; analytics</h1><p class="page-subtitle">Explore warehouse performance trends and export a sample operations report.</p></div><button class="button button-primary" id="reportsExport"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Download CSV report</button></div>
-    <div class="inventory-summary report-summary"><article class="metric-card"><span class="metric-label">Inventory value</span><div class="metric-value">₹1.25 Cr</div><span class="summary-note">Sample estimate</span></article><article class="metric-card"><span class="metric-label">Order fulfillment</span><div class="metric-value">96.8%</div><span class="summary-note summary-positive">↑ 2.4% vs. prior period</span></article><article class="metric-card"><span class="metric-label">Delivery completion</span><div class="metric-value">94.2%</div><span class="summary-note">326 sample deliveries</span></article></div>
+    <div class="page-title-row"><div><div class="eyebrow"><span class="eyebrow-line"></span>OPERATIONS INTELLIGENCE · SAMPLE DATA</div><h1>Reports &amp; analytics</h1><p class="page-subtitle">Explore warehouse performance trends and export a sample operations report.</p></div><button class="button button-primary" id="reportsExport" ${hasWarehouseData() ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"/></svg>Download CSV report</button></div>
+    <div class="inventory-summary report-summary"><article class="metric-card"><span class="metric-label">Inventory value</span><div class="metric-value" title="₹${Math.round(inventoryValue).toLocaleString("en-IN")}">${formatInventoryValue(inventoryValue)}</div><span class="summary-note">Stock × unit cost</span></article><article class="metric-card"><span class="metric-label">Order fulfillment</span><div class="metric-value">96.8%</div><span class="summary-note summary-positive">↑ 2.4% vs. prior period</span></article><article class="metric-card"><span class="metric-label">Delivery completion</span><div class="metric-value">94.2%</div><span class="summary-note">326 sample deliveries</span></article></div>
     <section class="panel report-performance-panel"><div class="panel-heading inventory-heading"><div><h2>Monthly warehouse performance</h2><p>Fulfillment, on-time delivery, and utilization by month.</p></div><span class="chart-period-label">Jun – Nov</span></div><div class="bar-chart-legend"><span><i class="legend-purple"></i>Fulfillment</span><span><i class="legend-teal"></i>On-time delivery</span><span><i class="legend-amber"></i>Utilization</span></div><div class="grouped-bar-chart reports-bar-chart">${performance.map((month) => `<div class="bar-group"><div class="bar-set"><i class="bar-purple" style="--bar-height:${month.fulfillment}%"><span>${month.fulfillment}%</span></i><i class="bar-teal" style="--bar-height:${month.delivery}%"><span>${month.delivery}%</span></i><i class="bar-amber" style="--bar-height:${month.utilization}%"><span>${month.utilization}%</span></i></div><span>${month.month}</span></div>`).join("")}</div></section>
-    <section class="panel report-table-panel"><div class="panel-heading inventory-heading"><div><h2>Report data dictionary</h2><p>Understand the sample metrics before connecting warehouse data.</p></div></div><div class="table-wrap"><table><thead><tr><th>METRIC</th><th>SAMPLE VALUE</th><th>DEFINITION</th><th>DATA SOURCE</th></tr></thead><tbody>    <tr><td class="inventory-product">Total products</td><td>1,246</td><td>Unique active SKUs in the catalog</td><td>Sample data</td></tr><tr><td class="inventory-product">Total inventory value</td><td>₹1,24,89,200</td><td>Illustrative cost value of on-hand stock</td><td>Sample data</td></tr><tr><td class="inventory-product">Completed deliveries</td><td>326</td><td>Orders marked delivered in the reporting period</td><td>Sample data</td></tr><tr><td class="inventory-product">Warehouse utilization</td><td>82.4%</td><td>Used storage capacity divided by available capacity</td><td>Sample data</td></tr><tr><td class="inventory-product">Delayed shipments</td><td>8</td><td>Active deliveries behind their estimated arrival time</td><td>Sample data</td></tr></tbody></table></div><div class="report-disclaimer">All values are illustrative placeholders. Connect WMS, ERP, and carrier data before using these reports for business decisions.</div></section>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Reports export current sample records</span></footer>`;
+    <section class="panel report-table-panel"><div class="panel-heading inventory-heading"><div><h2>Report data dictionary</h2><p>Metrics calculated from the current warehouse records.</p></div></div><div class="table-wrap"><table><thead><tr><th>METRIC</th><th>CURRENT VALUE</th><th>DEFINITION</th><th>DATA SOURCE</th></tr></thead><tbody><tr><td class="inventory-product">Total products</td><td>${formatWarehouseCount(inventoryItems.length)}</td><td>Unique active SKUs in the catalog</td><td>Warehouse data</td></tr><tr><td class="inventory-product">Total inventory value</td><td>₹${Math.round(inventoryValue).toLocaleString("en-IN")}</td><td>Sum of on-hand stock × unit cost</td><td>Warehouse data</td></tr><tr><td class="inventory-product">Completed deliveries</td><td>${formatWarehouseCount(326)}</td><td>Orders marked delivered in the reporting period</td><td>Sample metric</td></tr><tr><td class="inventory-product">Warehouse utilization</td><td>82.4%</td><td>Used storage capacity divided by available capacity</td><td>Sample metric</td></tr><tr><td class="inventory-product">Delayed shipments</td><td>8</td><td>Active deliveries behind their estimated arrival time</td><td>Sample metric</td></tr></tbody></table></div><div class="report-disclaimer">Inventory totals are calculated from current product records. Operational metrics such as utilization remain illustrative.</div></section>
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Reports export current sample records</span></footer>`;
 }
 
 function renderSettings() {
@@ -1550,8 +1826,8 @@ function renderSettings() {
       <div class="owner-summary"><span class="profile-avatar">MS</span><span><strong>Workspace owner</strong><small>M.SAITEJA</small></span></div>
       <div class="approved-name-list" id="settingsApprovedNameList"></div>
     </section>
-    <div class="sample-data-notice"><strong>Prototype status</strong><span>Dashboard figures, delivery routes, and sensor readings are sample data. This browser-only prototype is not connected to a warehouse, carrier, GPS, or IoT service.</span></div>
-    <footer class="page-footer"><span>© ${new Date().getFullYear()} WarehouseOS</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Workspace owner: M.SAITEJA</span></footer>`;
+    <div class="sample-data-notice"><strong>Prototype status</strong><span>Orders and stock updates use PostgreSQL. Performance charts, delivery routes, and sensor readings use sample data.</span></div>
+    <footer class="page-footer"><span>© ${new Date().getFullYear()} Warehouse</span><span><span class="footer-status-dot"></span>Sample workspace · Demo data</span><span>Workspace owner: M.SAITEJA</span></footer>`;
   renderApprovedNameDisplays();
 }
 
@@ -1587,14 +1863,15 @@ function downloadExpiryReport() {
 }
 
 function downloadReport() {
+  if (!hasWarehouseData()) return;
   const headers = ["Report section", "Metric", "Value", "Notes"];
   const rows = [
-    ["Dashboard", "Total products", "1,246", "Illustrative SKU count"],
-    ["Dashboard", "Total inventory value", "12489200", "INR, sample estimate"],
-    ["Dashboard", "Total orders", totalOrders, "Sample workspace"],
-    ["Dashboard", "Pending orders", "86", "Sample workspace"],
+    ["Dashboard", "Total products", inventoryItems.length, currentDistrict],
+    ["Dashboard", "Total inventory value", Math.round(calculateInventoryValue()), "INR, stock × unit cost"],
+    ["Dashboard", "Total orders", orders.length, currentDistrict],
+    ["Dashboard", "Pending orders", countPendingOrders(), currentDistrict],
     ["Dashboard", "Completed deliveries", "326", "Sample workspace"],
-    ["Dashboard", "Low stock products", inventoryItems.filter((item) => item.status !== "Healthy").length, "Listed sample SKUs"],
+    ["Dashboard", "Low stock products", countLowStock(), currentDistrict],
     ["Dashboard", "Warehouse utilization", "82.4%", "Illustrative capacity estimate"],
     ["Dashboard", "Delayed shipments", "8", "Sample workspace"],
     ...orders.map((order) => ["Order", order.id, order.customer, `${order.items} items · ${order.status} · ${order.priority}`]),
@@ -1614,6 +1891,10 @@ function downloadReport() {
 }
 
 document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-open-add-product]")) {
+    openAddProductDialog();
+    return;
+  }
   const searchResult = event.target.closest("[data-global-search-page]");
   if (searchResult) {
     const page = searchResult.dataset.globalSearchPage;
@@ -1650,15 +1931,18 @@ document.addEventListener("click", (event) => {
 
   const gotoButton = event.target.closest("[data-goto]");
   if (gotoButton) {
+    if (gotoButton.matches("a")) event.preventDefault();
     navigateTo(gotoButton.dataset.goto);
     return;
   }
 
-  if (event.target.closest("#createOrderButton")) {
-    document.getElementById("orderDialog").showModal();
+  if (event.target.closest("#createOrderButton, #ordersNewButton")) {
+    const dialog = document.getElementById("orderDialog");
+    dialog.querySelector(".form-error").hidden = true;
+    dialog.showModal();
   }
-  if (event.target.closest("#ordersNewButton")) {
-    document.getElementById("orderDialog").showModal();
+  if (event.target.closest("#addProductButton")) {
+    openAddProductDialog();
   }
   if (event.target.closest("#exportButton")) {
     downloadReport();
@@ -1726,33 +2010,20 @@ document.addEventListener("click", (event) => {
     document.getElementById("locationDialog").showModal();
   }
   if (event.target.closest("#openQrScanner")) {
-    document.getElementById("qrScannerDialog").showModal();
-    window.setTimeout(() => document.getElementById("qrScannerInput").select(), 20);
+    openQrScanner();
   }
   const qrButton = event.target.closest("[data-open-qr]");
   if (qrButton) openQrProduct(qrButton.dataset.openQr);
-  const adjustQrStock = event.target.closest("[data-adjust-qr]");
-  if (adjustQrStock) {
-    const quantityInput = document.getElementById("qrStockQuantity");
-    const quantity = Number(quantityInput?.value);
-    const item = inventoryItems.find((entry) => entry.sku === adjustQrStock.dataset.adjustQr);
-    if (item && Number.isInteger(quantity) && quantity !== 0) {
-      adjustInventoryStock(item.sku, quantity);
-    }
-  }
-  const restockButton = event.target.closest("[data-restock]");
-  if (restockButton) {
-    const item = inventoryItems.find((inventoryItem) => inventoryItem.sku === restockButton.dataset.restock);
-    if (item) adjustInventoryStock(item.sku, 50);
-  }
-  if (event.target.closest("[data-restock-all]")) {
-    Promise.all(inventoryItems.filter((item) => item.status !== "Healthy")
-      .map((item) => adjustInventoryStock(item.sku, 50)));
-  }
-  if (event.target.closest("#inventoryExport")) {
+  const editButton = event.target.closest("[data-edit-product]");
+  if (editButton) openEditProduct(editButton.dataset.editProduct);
+  if (event.target.closest("#inventoryExport") && hasWarehouseData()) {
     const csvRows = [
-      ["SKU", "Product", "Category", "On hand", "Reorder point", "Location", "Status"],
-      ...inventoryItems.map(({ sku, name, category, stock, reorder, location, status }) => [sku, name, category, stock, reorder, location, status]),
+      ["SKU", "Product", "Category", "On hand", "Reorder point", "Location", "Unit cost", "Inventory amount", "Manufacture date", "Expiry date", "Status"],
+      ...inventoryItems.map((item) => [
+        item.sku, item.name, item.category, item.stock, item.reorder, item.location,
+        Number(item.unitCost) || 0, (Number(item.stock) || 0) * (Number(item.unitCost) || 0),
+        item.manufactureDate || "", item.expiryDate || "", item.status,
+      ]),
     ];
     const csv = csvRows.map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(",")).join("\r\n");
     const link = document.createElement("a");
@@ -1784,32 +2055,6 @@ document.addEventListener("click", (event) => {
   if (zoneButton) {
     showToast(`${zoneButton.dataset.zone} · Illustrative sensor readings.`);
   }
-  if (event.target.closest("#dashboardPeriod")) {
-    const period = event.target.value;
-    pageContent.querySelector(".dashboard-section-heading p").textContent = `Key performance indicators · ${period} · Sample data`;
-    showToast(`Showing the sample ${period.toLowerCase()} overview.`);
-  }
-  const languageRadio = event.target.closest('input[name="settingsLanguage"]');
-  if (languageRadio) {
-    languagePreference = languageRadio.value;
-    localStorage.setItem("warehouse-language", languagePreference);
-    currentLanguage = resolveLanguage(languagePreference);
-    document.getElementById("languageSelect").value = languagePreference;
-    applyTranslations();
-    navigateTo(activePage);
-  }
-  const themeRadio = event.target.closest('input[name="settingsTheme"]');
-  if (themeRadio) {
-    themePreference = themeRadio.value;
-    localStorage.setItem("warehouse-theme", themePreference);
-    applyTheme();
-  }
-  const deviceRadio = event.target.closest('input[name="deviceView"]');
-  if (deviceRadio) {
-    deviceViewPreference = deviceRadio.value;
-    localStorage.setItem("warehouse-device-view", deviceViewPreference);
-    applyDeviceView();
-  }
 });
 
 searchToggle.addEventListener("click", () => {
@@ -1833,64 +2078,130 @@ document.getElementById("markNotificationsRead").addEventListener("click", () =>
 
 document.getElementById("qrScannerForm").addEventListener("submit", (event) => {
   event.preventDefault();
-  const sku = document.getElementById("qrScannerInput").value.trim().toUpperCase();
-  const item = inventoryItems.find((entry) => entry.sku.toUpperCase() === sku || entry.name.toUpperCase() === sku);
-  document.getElementById("qrScannerDialog").close();
-  if (item) openQrProduct(item.sku);
-  else showToast("No inventory item matches that QR code.");
+  if (isQrScanActive(qrScanSession)) finishQrScan(qrScannerInput.value);
 });
 
-document.getElementById("startQrCamera").addEventListener("click", startQrCamera);
+qrCameraStart.addEventListener("click", startQrCamera);
+document.getElementById("uploadQrImage")?.addEventListener("click", () => qrImageUpload.click());
+qrImageUpload.addEventListener("change", scanQrImage);
+qrScannerDialog.addEventListener("close", () => {
+  if (!qrScannerDialog.open) closeQrScanSession();
+});
+window.addEventListener("pagehide", () => {
+  closeQrScanSession();
+  qrScannerDialog.close();
+});
 
-document.getElementById("qrImageUpload").addEventListener("change", async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
+document.getElementById("qrDetailContent").addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (form.id === "qrProductEditForm") {
+    event.preventDefault();
+    if (warehouseDataState !== "ready" && warehouseDataState !== "sample") return;
+    const formData = new FormData(form);
+    const sku = form.dataset.sku;
+    const payload = {
+      district: currentDistrict,
+      name: String(formData.get("name")).trim(),
+      category: String(formData.get("category")),
+      location: String(formData.get("location")).trim().toUpperCase(),
+      stock: Number(formData.get("stock")),
+      reorder: Number(formData.get("reorder")),
+      unitCost: Number(formData.get("unitCost")),
+      manufactureDate: String(formData.get("manufactureDate")),
+      expiryDate: String(formData.get("expiryDate")),
+    };
+    const errorNotice = form.querySelector(".form-error");
+    if (!payload.name || !payload.location || !payload.manufactureDate || !payload.expiryDate ||
+        !Number.isInteger(payload.stock) || !Number.isInteger(payload.reorder) ||
+        !Number.isFinite(payload.unitCost)) {
+      errorNotice.textContent = "Complete every product field.";
+      errorNotice.hidden = false;
+      return;
+    }
+    if (payload.manufactureDate > payload.expiryDate) {
+      errorNotice.textContent = "Expiry date must be on or after the manufacture date.";
+      errorNotice.hidden = false;
+      return;
+    }
+    const submitButton = form.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Saving...";
+    errorNotice.hidden = true;
+    try {
+      let item;
+      if (window.location.protocol === "file:" || warehouseDataState === "sample") {
+        const status = payload.stock <= 10 ? "Low stock" : payload.stock <= payload.reorder ? "Reorder soon" : "Healthy";
+        const statusClass = payload.stock <= 10 ? "picking" : payload.stock <= payload.reorder ? "processing" : "shipped";
+        item = { ...inventoryItems.find((record) => record.sku === sku), ...payload, sku, status, statusClass };
+        inventoryItems = inventoryItems.map((record) => record.sku === sku ? item : record);
+      } else {
+        const updated = await postWarehouseJson(
+          `/api/inventory/${encodeURIComponent(sku)}`,
+          payload,
+          "Could not update product.",
+          "PUT"
+        );
+        item = updated.payload;
+        inventoryItems = inventoryItems.map((record) => record.sku === sku ? item : record);
+      }
+      refreshWarehouseLists();
+      openQrProduct(sku);
+      showToast(`${item.name} updated. Inventory totals updated.`);
+    } catch (error) {
+      errorNotice.textContent = error.message;
+      errorNotice.hidden = false;
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Save product changes";
+    }
+    return;
+  }
+  if (form.id !== "qrStockForm") return;
+  event.preventDefault();
+  if (warehouseDataState !== "ready" || stockAdjustmentPending) return;
+
+  const errorNotice = form.querySelector(".form-error");
+  const quantity = form.elements.quantity.valueAsNumber;
+  if (!Number.isInteger(quantity) || quantity === 0) {
+    errorNotice.textContent = "Enter a nonzero whole number.";
+    errorNotice.hidden = false;
+    return;
+  }
+
+  const { sku } = form.dataset;
+  const district = currentDistrict;
+  const detailDialog = document.getElementById("qrDetailDialog");
+  stockAdjustmentPending = true;
+  errorNotice.hidden = true;
+  form.querySelector('[type="submit"]').disabled = true;
+
   try {
-    const bitmap = await createImageBitmap(file);
-    let rawValue = "";
-    if ("BarcodeDetector" in window) {
-      const detector = new BarcodeDetector({ formats: ["qr_code"] });
-      const codes = await detector.detect(bitmap);
-      if (codes.length) rawValue = codes[0].rawValue.trim();
-    } else if (typeof jsQR === "function") {
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      context.drawImage(bitmap, 0, 0);
-      const scan = jsQR(
-        context.getImageData(0, 0, canvas.width, canvas.height).data,
-        canvas.width,
-        canvas.height,
-      );
-      if (scan) rawValue = scan.data.trim();
-    } else {
-      bitmap.close();
-      showToast("QR image decoding library could not load.");
-      return;
+    const { payload: item, replayed } = await postWarehouseJson(`/api/inventory/${encodeURIComponent(sku)}/adjustments`,
+      { district, quantity }, "Could not update stock.");
+    if (district === currentDistrict) {
+      if (replayed || warehouseDataState !== "ready") {
+        await loadDatabaseData();
+      } else {
+        inventoryItems = inventoryItems.map((record) => record.sku === sku ? item : record);
+        refreshWarehouseLists();
+      }
+      if (district === currentDistrict && warehouseDataState === "ready" &&
+          detailDialog.open && detailDialog.dataset.sku === sku) openQrProduct(sku);
     }
-    bitmap.close();
-    if (!rawValue) {
-      showToast("No QR code found in that image.");
-      return;
-    }
-    document.getElementById("qrScannerDialog").close();
-    stopQrCamera();
-    const item = inventoryItems.find((entry) =>
-      entry.sku.toUpperCase() === rawValue.toUpperCase() ||
-      entry.name.toUpperCase() === rawValue.toUpperCase()
-    );
-    if (item) openQrProduct(item.sku);
-    else showToast(`Scanned unrecognized QR: ${rawValue}`);
+    showToast(replayed ? `${sku} stock adjustment confirmed.` : `${sku} stock updated to ${item.stock} units.`);
   } catch (error) {
-    console.warn("Uploaded QR image could not be decoded.", error);
-    showToast("The QR image could not be read.");
+    if (detailDialog.open && form.isConnected) {
+      errorNotice.textContent = error.message;
+      errorNotice.hidden = false;
+    } else {
+      showToast(error.message);
+    }
   } finally {
-    event.target.value = "";
+    stockAdjustmentPending = false;
+    const submitButton = detailDialog.querySelector('#qrStockForm [type="submit"]');
+    if (submitButton) submitButton.disabled = warehouseDataState !== "ready";
   }
 });
-
-document.getElementById("qrScannerDialog").addEventListener("close", stopQrCamera);
 
 document.getElementById("locationForm").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -1900,17 +2211,15 @@ document.getElementById("locationForm").addEventListener("submit", (event) => {
     return;
   }
   currentDistrict = district;
-  const selectedIndex = telanganaDistricts.indexOf(district);
-  deliveryRoutes.forEach((route, index) => {
-    route.destination = telanganaDistricts[(selectedIndex + index) % telanganaDistricts.length];
-  });
+  savePreference("warehouse-district", district);
   updateRegion();
   document.getElementById("locationDialog").close();
-  navigateTo(activePage);
-}
-);
+  if (activePage === "Settings") renderSettings();
+  if (activePage === "Logistics") renderLogistics(routesOptimized);
+  void loadDatabaseData();
+});
 
-document.getElementById("approvedNamesForm").addEventListener("submit", async (event) => {
+document.getElementById("approvedNamesForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const names = [...event.currentTarget.querySelectorAll("[data-approved-name-index]")]
     .map((input) => input.value.trim());
@@ -1920,20 +2229,12 @@ document.getElementById("approvedNamesForm").addEventListener("submit", async (e
     showToast("Add between 1 and 40 unique approved names.");
     return;
   }
-  try {
-    const result = await apiRequest("/approved-names", {
-      method: "PUT",
-      body: JSON.stringify({ names }),
-    });
-    approvedNames = result.names;
-    renderApprovedNameDisplays();
-    updateApprovedNameOptions();
-    closeApprovedNamesEditor();
-    showToast("Approved names saved to PostgreSQL. The workspace owner was not changed.");
-  } catch (error) {
-    console.error("Could not save approved names.", error);
-    showToast(`Could not save approved names: ${error.message}`);
-  }
+  approvedNames = names;
+  const saved = savePreference("warehouse-approved-names", JSON.stringify(approvedNames));
+  renderApprovedNameDisplays();
+  updateApprovedNameOptions();
+  closeApprovedNamesEditor();
+  showToast(saved ? "Approved names saved." : "Approved names updated for this session.");
 });
 
 document.getElementById("approvedNamesForm").addEventListener("input", (event) => {
@@ -1945,106 +2246,217 @@ document.getElementById("approvedNamesForm").addEventListener("input", (event) =
 
 document.getElementById("teamDialog").addEventListener("close", closeApprovedNamesEditor);
 
-document.getElementById("languageSelect").addEventListener("change", (event) => {
-  languagePreference = event.target.value;
-  localStorage.setItem("warehouse-language", languagePreference);
+function applyLanguagePreference() {
   currentLanguage = resolveLanguage(languagePreference);
+  document.getElementById("languageSelect").value = languagePreference;
+  const languageRadio = document.querySelector(`input[name="settingsLanguage"][value="${languagePreference}"]`);
+  if (languageRadio) languageRadio.checked = true;
+  if (activePage === "Dashboard") renderDashboard(ordersQuery);
   applyTranslations();
-  navigateTo(activePage);
-  const languageName = { en: "English", te: "తెలుగు", hi: "हिन्दी" }[currentLanguage];
-  const languageMessage = {
-    en: languagePreference === "system" ? `Using your device language: ${languageName}.` : `Language changed to ${languageName}.`,
-    te: languagePreference === "system" ? `మీ పరికర భాష: ${languageName}.` : `భాష ${languageName}కు మార్చబడింది.`,
-    hi: languagePreference === "system" ? `डिवाइस की भाषा: ${languageName}.` : `भाषा ${languageName} में बदल दी गई।`,
-  };
-  showToast(languageMessage[currentLanguage]);
+}
+
+document.addEventListener("change", (event) => {
+  const { id, name, value } = event.target;
+  if (id === "languageSelect" || name === "settingsLanguage") {
+    languagePreference = value;
+    savePreference("warehouse-language", languagePreference);
+    applyLanguagePreference();
+    const languageName = { en: "English", te: "తెలుగు", hi: "हिन्दी" }[currentLanguage];
+    const languageMessage = {
+      en: languagePreference === "system" ? `Using your device language: ${languageName}.` : `Language changed to ${languageName}.`,
+      te: languagePreference === "system" ? `మీ పరికర భాష: ${languageName}.` : `భాష ${languageName}కు మార్చబడింది.`,
+      hi: languagePreference === "system" ? `डिवाइस की भाषा: ${languageName}.` : `भाषा ${languageName} में बदल दी गई।`,
+    };
+    showToast(languageMessage[currentLanguage]);
+  } else if (id === "themeSelect" || name === "settingsTheme") {
+    themePreference = value;
+    savePreference("warehouse-theme", themePreference);
+    applyTheme();
+  } else if (id === "deviceViewSelect" || name === "deviceView") {
+    deviceViewPreference = value;
+    savePreference("warehouse-device-view", deviceViewPreference);
+    applyDeviceView();
+  }
 });
 
-document.getElementById("themeSelect").addEventListener("change", (event) => {
-  themePreference = event.target.value;
-  localStorage.setItem("warehouse-theme", themePreference);
-  applyTheme();
-});
-
-document.getElementById("deviceViewSelect").addEventListener("change", (event) => {
-  deviceViewPreference = event.target.value;
-  localStorage.setItem("warehouse-device-view", deviceViewPreference);
-  applyDeviceView();
-});
-
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
   if (themePreference === "system") applyTheme();
 });
 
 window.addEventListener("languagechange", () => {
-  if (languagePreference !== "system") return;
-  currentLanguage = resolveLanguage(languagePreference);
-  applyTranslations();
-  navigateTo(activePage);
+  if (languagePreference === "system") applyLanguagePreference();
+});
+
+document.getElementById("productDialog").addEventListener("close", () => {
+  const form = document.getElementById("productForm");
+  delete form.dataset.editSku;
+  form.elements.sku.disabled = false;
+  form.querySelector('[type="submit"]').textContent = "Add product";
+});
+
+document.getElementById("productForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('[type="submit"]');
+  const errorNotice = form.querySelector(".form-error");
+  const formData = new FormData(form);
+  const stock = Number(formData.get("stock"));
+  const reorder = Number(formData.get("reorder"));
+  const unitCost = Number(formData.get("unitCost"));
+  const editingSku = form.dataset.editSku;
+  const sku = String(editingSku || formData.get("sku")).trim().toUpperCase();
+  const name = String(formData.get("name")).trim();
+  const category = String(formData.get("category"));
+  const location = String(formData.get("location")).trim().toUpperCase();
+  const manufactureDate = String(formData.get("manufactureDate"));
+  const expiryDate = String(formData.get("expiryDate"));
+
+  if (!sku || !name || !location || !manufactureDate || !expiryDate ||
+      !Number.isInteger(stock) || !Number.isInteger(reorder) || !Number.isFinite(unitCost)) {
+    errorNotice.textContent = "Complete all product details.";
+    errorNotice.hidden = false;
+    return;
+  }
+  if (manufactureDate > expiryDate) {
+    errorNotice.textContent = "Expiry date must be on or after the manufacture date.";
+    errorNotice.hidden = false;
+    return;
+  }
+
+  submitButton.disabled = true;
+  submitButton.textContent = editingSku ? "Saving..." : "Adding...";
+  errorNotice.hidden = true;
+  const district = currentDistrict;
+  const dialog = document.getElementById("productDialog");
+
+  try {
+    let item;
+    if (window.location.protocol === "file:" || warehouseDataState === "sample") {
+      if (!editingSku && inventoryItems.some((record) => record.sku.toLowerCase() === sku.toLowerCase())) {
+        throw new Error("A product with this SKU already exists.");
+      }
+      const status = stock <= 10 ? "Low stock" : stock <= reorder ? "Reorder soon" : "Healthy";
+      const statusClass = stock <= 10 ? "picking" : stock <= reorder ? "processing" : "shipped";
+      let districtSku = sku;
+      if (district !== "Hyderabad") {
+        const districtCode = district.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+        if (!districtSku.includes(`-${districtCode}-`)) {
+          districtSku = `SKU-${districtCode}-${districtSku.replace(/^SKU-/, "")}`;
+        }
+      }
+      item = { sku: districtSku, name, category, stock, reorder, location, unitCost, manufactureDate, expiryDate, status, statusClass, movements: [] };
+      inventoryItems = editingSku
+        ? inventoryItems.map((record) => record.sku === editingSku ? { ...record, ...item } : record)
+        : [item, ...inventoryItems];
+    } else {
+      if (editingSku) {
+        ({ payload: item } = await postWarehouseJson(`/api/inventory/${encodeURIComponent(editingSku)}`, {
+          district, name, category, stock, reorder, location, unitCost, manufactureDate, expiryDate,
+        }, "Could not update product.", "PUT"));
+        inventoryItems = inventoryItems.map((record) => record.sku === editingSku ? item : record);
+      } else {
+        ({ payload: item } = await postWarehouseJson("/api/inventory", {
+          district, sku, name, category, stock, reorder, location, unitCost, manufactureDate, expiryDate,
+        }, "Could not add product."));
+        inventoryItems = [item, ...inventoryItems.filter((record) => record.sku !== item.sku)];
+      }
+    }
+    refreshWarehouseLists();
+    form.reset();
+    form.elements.sku.disabled = false;
+    delete form.dataset.editSku;
+    dialog.close();
+    showToast(`${item.name} ${editingSku ? "updated" : "added"}. Inventory totals updated.`);
+  } catch (error) {
+    errorNotice.textContent = error.message;
+    errorNotice.hidden = false;
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = form.dataset.editSku ? "Save changes" : "Add product";
+  }
 });
 
 document.getElementById("orderForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  const submitButton = form.querySelector('[type="submit"]');
+  if (warehouseDataState !== "ready" || submitButton.disabled) return;
   const formData = new FormData(form);
   const customer = String(formData.get("customer")).trim();
   const items = Number(formData.get("items"));
   const priority = String(formData.get("priority"));
   if (!customer || !Number.isInteger(items) || items < 1 || items > 999) return;
 
+  const district = currentDistrict;
+  const dialog = document.getElementById("orderDialog");
+  const errorNotice = form.querySelector(".form-error");
+  errorNotice.hidden = true;
+  submitButton.disabled = true;
+  submitButton.textContent = "Creating...";
+
   try {
-    const result = await apiRequest("/orders", {
-      method: "POST",
-      body: JSON.stringify({ customer, items, priority }),
-    });
-    orders.unshift(mapDatabaseOrder(result.order));
-    totalOrders = orders.length;
-    searchInput.value = "";
-    if (activePage === "Orders") renderOrdersPage();
-    else if (activePage === "Dashboard") renderDashboard();
-    document.getElementById("orderDialog").close();
+    const { payload: order, replayed } = await postWarehouseJson("/api/orders", { customer, items, priority, district }, "Could not create order.");
+    if (district === currentDistrict) {
+      if (activePage === "Orders" || activePage === "Dashboard") {
+        ordersQuery = "";
+        searchInput.value = "";
+      }
+      if (replayed || warehouseDataState !== "ready") {
+        await loadDatabaseData();
+      } else {
+        orders = [order, ...orders.filter((record) => record.id !== order.id)];
+        refreshWarehouseLists();
+      }
+    }
     form.reset();
-    showToast("Order saved to PostgreSQL and added to the fulfillment queue.");
+    dialog.close();
+    showToast("Order saved.");
   } catch (error) {
-    console.error("Could not create order.", error);
-    showToast(`Order creation failed: ${error.message}`);
+    if (dialog.open) {
+      errorNotice.textContent = error.message;
+      errorNotice.hidden = false;
+    } else {
+      showToast(error.message);
+    }
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Create order";
   }
 });
 
 document.getElementById("mobileMenu").addEventListener("click", () => {
   const isOpen = document.getElementById("appShell").classList.contains("nav-open");
-  setNavigationOpen(!isOpen);
+  setNavigationOpen(!isOpen, isOpen);
 });
 
 document.getElementById("navBackdrop").addEventListener("click", () => {
-  setNavigationOpen(false);
-  document.getElementById("mobileMenu").focus();
+  setNavigationOpen(false, true);
+});
+
+window.addEventListener("resize", () => {
+  if (getComputedStyle(document.getElementById("mobileMenu")).display === "none") setNavigationOpen(false);
 });
 
 searchInput.addEventListener("input", (event) => {
-  renderGlobalSearchResults(event.target.value);
-  if (activePage === "Orders") {
-    renderOrdersPage(event.target.value);
-  } else if (activePage === "Dashboard") {
-    renderOrders(event.target.value);
+  const query = event.target.value;
+  renderGlobalSearchResults(query);
+  if (activePage === "Orders" || activePage === "Dashboard") {
+    renderOrders(query);
   } else if (activePage === "Inventory") {
-    renderInventory(event.target.value);
+    document.getElementById("inventorySearch").value = query;
+    renderInventoryRows(query);
   }
 });
 
 searchInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
-    document.querySelector(".global-search-result")?.click();
+    document.querySelector("#globalSearchResults:not([hidden]) .global-search-result")?.click();
   }
 });
 
 pageContent.addEventListener("input", (event) => {
   if (event.target.id === "inventorySearch") {
-    const query = event.target.value;
-    renderInventory(query);
-    const input = document.getElementById("inventorySearch");
-    input.focus();
-    input.setSelectionRange(query.length, query.length);
+    renderInventoryRows(event.target.value);
   }
 });
 
@@ -2088,19 +2500,32 @@ document.querySelector(".assistant-prompts").addEventListener("click", (event) =
 });
 
 document.addEventListener("keydown", (event) => {
+  if (document.querySelector("dialog[open]")) return;
+  const navigationOpen = document.getElementById("appShell").classList.contains("nav-open");
+  if (navigationOpen && event.key === "Tab") {
+    const controls = document.querySelectorAll("#sidebar :is(a[href], button:not(:disabled))");
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+    return;
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
+    if (navigationOpen) setNavigationOpen(false);
     setSearchOpen(true, true);
   }
   if (event.key === "Escape") {
-    const navigationWasOpen = document.getElementById("appShell").classList.contains("nav-open");
+    const restoreSearchFocus = searchBox.classList.contains("is-open") && document.activeElement === searchInput;
+    const restoreNotificationFocus = notificationPanel.contains(document.activeElement);
     setSearchOpen(false);
     setNotificationsOpen(false);
-    setNavigationOpen(false);
     if (!document.getElementById("warehouseAssistant").hidden) setWarehouseAssistantOpen(false);
-    if (navigationWasOpen && getComputedStyle(document.getElementById("mobileMenu")).display !== "none") {
-      document.getElementById("mobileMenu").focus();
-    }
+    if (restoreNotificationFocus) notificationButton.focus();
+    if (restoreSearchFocus) searchToggle.focus();
+    if (navigationOpen) setNavigationOpen(false, true);
   }
 });
 
@@ -2108,5 +2533,108 @@ const translationObserver = new MutationObserver(applyTranslations);
 translationObserver.observe(document.body, { childList: true, subtree: true });
 initializePreferences();
 updateNotificationCount();
-renderDashboard();
-initializeDatabaseConnection();
+
+function refreshWarehouseLists() {
+  updateInventoryAlerts();
+  if (activePage === "Dashboard") renderDashboard(ordersQuery);
+  if (activePage === "Orders") renderOrdersPage(ordersQuery);
+  if (activePage === "Inventory") renderInventory(document.getElementById("inventorySearch")?.value ?? "");
+  const reportsExport = document.getElementById("reportsExport");
+  if (reportsExport) reportsExport.disabled = !hasWarehouseData();
+  if (!document.getElementById("globalSearchResults").hidden) renderGlobalSearchResults(searchInput.value);
+}
+
+const retryWarehouseData = document.getElementById("retryWarehouseData");
+retryWarehouseData?.addEventListener("click", () => void loadDatabaseData());
+
+function setWarehouseDataState(state) {
+  warehouseDataState = state;
+  const notice = document.getElementById("warehouseDataStatus");
+  const messages = {
+    loading: "Loading orders and inventory…",
+    sample: "Sample data. Start the Warehouse server to save orders and stock changes.",
+    unavailable: "Could not load orders and inventory.",
+  };
+  notice.textContent = messages[state] ?? "";
+  notice.hidden = !notice.textContent;
+  if (retryWarehouseData) retryWarehouseData.hidden = state !== "unavailable";
+  refreshWarehouseLists();
+}
+
+async function loadDatabaseData() {
+  warehouseDataRequest?.abort();
+  const district = currentDistrict;
+  orders = [];
+  inventoryItems = [];
+  if (window.location.protocol === "file:") {
+    const districtIndex = telanganaDistricts.indexOf(district);
+    const districtCodes = {
+      "Adilabad":"ADB","Bhadradri Kothagudem":"BKT","Hanamkonda":"HAN","Hyderabad":"HYD",
+      "Jagtial":"JGT","Jangaon":"JGN","Jayashankar Bhupalpally":"JBP","Jogulamba Gadwal":"JOG",
+      "Kamareddy":"KMR","Karimnagar":"KRN","Khammam":"KHM","Kumuram Bheem Asifabad":"KBA",
+      "Mahabubabad":"MBA","Mahabubnagar":"MBN","Mancherial":"MCH","Medak":"MDK",
+      "Medchal-Malkajgiri":"MMG","Mulugu":"MLG","Nagarkurnool":"NKN","Nalgonda":"NLG",
+      "Narayanpet":"NRP","Nirmal":"NRM","Nizamabad":"NZB","Peddapalli":"PDL",
+      "Rajanna Sircilla":"RSC","Rangareddy":"RNG","Sangareddy":"SNG","Siddipet":"SDP",
+      "Suryapet":"SRY","Vikarabad":"VKB","Wanaparthy":"WNP","Warangal":"WGL","Yadadri Bhuvanagiri":"YBG",
+    };
+    const code = districtCodes[district];
+    inventoryItems = sampleInventoryItems.map((item, index) => ({
+      ...item,
+      sku: district === "Hyderabad" ? item.sku : `SKU-${code}-${1001 + index}`,
+      stock: index % 31 === 0 ? 5 : 18 + (((index * 37) + districtIndex * 13) % 235),
+      reorder: 20 + (((index * 11) + districtIndex * 13) % 45),
+      unitCost: (Number(item.unitCost) || 0) + districtIndex * 13,
+      location: `${["A","B","C","D"][(index + districtIndex * 13) % 4]}-${String((index % 12) + 1).padStart(2,"0")}-${String((index % 18) + 1).padStart(2,"0")}`,
+    })).map((item) => ({
+      ...item,
+      status: item.stock <= 10 ? "Low stock" : item.stock <= item.reorder ? "Reorder soon" : "Healthy",
+      statusClass: item.stock <= 10 ? "picking" : item.stock <= item.reorder ? "processing" : "shipped",
+    }));
+    orders = sampleOrders.map((order, index) => ({
+      ...order,
+      id: district === "Hyderabad" ? order.id : `ORD-${code}-${7830 + index}`,
+      customer: sampleOrderCustomers[(index + districtIndex * 5) % sampleOrderCustomers.length],
+      initials: sampleOrderCustomers[(index + districtIndex * 5) % sampleOrderCustomers.length].split(/[\s.]+/).filter(Boolean).slice(0,2).map((part) => [...part][0].toUpperCase()).join(""),
+      items: 1 + (((index + districtIndex * 5) * 7) % 12),
+    }));
+    setWarehouseDataState("sample");
+    return;
+  }
+
+  const request = new AbortController();
+  warehouseDataRequest = request;
+  const options = { signal: request.signal, cache: "no-store" };
+  const query = `?district=${encodeURIComponent(district)}`;
+  setWarehouseDataState("loading");
+  const timeout = window.setTimeout(() => request.abort(new Error("Warehouse data request timed out.")), warehouseRequestTimeout);
+  try {
+    const [inventoryResponse, ordersResponse] = await Promise.all([
+      fetch(`/api/inventory${query}`, options),
+      fetch(`/api/orders${query}`, options),
+    ]);
+    if (!inventoryResponse.ok || !ordersResponse.ok) throw new Error("Database API unavailable.");
+    const [nextInventoryItems, nextOrders] = await Promise.all([
+      inventoryResponse.json(),
+      ordersResponse.json(),
+    ]);
+    if (!Array.isArray(nextInventoryItems) || !Array.isArray(nextOrders)) {
+      throw new Error("Database API returned invalid data.");
+    }
+    if (request !== warehouseDataRequest) return;
+    if (request.signal.aborted) throw request.signal.reason;
+    inventoryItems = nextInventoryItems;
+    orders = nextOrders;
+  } catch (error) {
+    if (request !== warehouseDataRequest) return;
+    request.abort();
+    console.warn("Could not load warehouse data.", error);
+    setWarehouseDataState("unavailable");
+    return;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+  setWarehouseDataState("ready");
+}
+
+void loadDatabaseData();

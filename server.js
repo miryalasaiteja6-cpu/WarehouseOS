@@ -1,339 +1,669 @@
-require("dotenv").config();
-
+const path = require("path");
+const fs = require("fs");
+const { createHash } = require("node:crypto");
 const express = require("express");
 const { Pool } = require("pg");
-const fs = require("node:fs/promises");
-const path = require("node:path");
-const {
-  validateApprovedNames,
-  validateOrderPayload,
-  validateStockChange,
-} = require("./validation");
+const { parsed: fileSettings = {} } = require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const app = express();
-const port = Number(process.env.PORT) || 3000;
-const publicDirectory = __dirname;
+const port = Number(process.env.PORT || 3000);
+const warehouseDatabase = "warehouse_os";
+const connectionString = process.env.WAREHOUSE_DATABASE_URL || fileSettings.DATABASE_URL;
+let server;
+let stopping = false;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is required. Set it in your .env file before starting the server.");
+if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  console.error("PORT must be a whole number between 0 and 65535.");
+  process.exit(1);
+}
+
+if (!connectionString) {
+  console.error("Configure WAREHOUSE_DATABASE_URL or DATABASE_URL in the project's .env file.");
+  process.exit(1);
+}
+
+try {
+  const url = new URL(connectionString);
+  if (!["postgres:", "postgresql:"].includes(url.protocol) ||
+      decodeURIComponent(url.pathname) !== `/${warehouseDatabase}`) {
+    throw new Error("Incorrect WarehouseOS database target");
+  }
+} catch {
+  console.error(`WarehouseOS requires a PostgreSQL URL for the dedicated ${warehouseDatabase} database.`);
+  process.exit(1);
 }
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
   max: 10,
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
 });
-
 pool.on("error", (error) => {
-  console.error("Unexpected PostgreSQL connection error.", error);
+  console.error("PostgreSQL idle connection failed:", error.message);
 });
 
-app.use(express.json({ limit: "16kb" }));
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+}, express.json({ limit: "1mb" }));
 
-function inventoryStatus(stock, reorder) {
-  if (stock > reorder) return { status: "Healthy", statusClass: "shipped" };
-  if (stock <= 10) return { status: "Low stock", statusClass: "picking" };
-  return { status: "Reorder soon", statusClass: "processing" };
-}
+const supportedDistricts = new Set([
+  "Adilabad", "Bhadradri Kothagudem", "Hanamkonda", "Hyderabad", "Jagtial",
+  "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar",
+  "Khammam", "Kumuram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial",
+  "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda",
+  "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla",
+  "Rangareddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad",
+  "Wanaparthy", "Warangal", "Yadadri Bhuvanagiri",
+]);
+const maxStock = 2147483647;
 
-function mapProduct(row) {
-  return {
-    sku: row.sku,
-    name: row.name,
-    category: row.category,
-    stock: row.stock,
-    reorder: row.reorder_point,
-    location: row.location,
-    ...inventoryStatus(row.stock, row.reorder_point),
-  };
-}
-
-function mapOrder(row) {
-  return {
-    id: row.order_code,
-    customer: row.customer,
-    items: row.items,
-    status: row.status,
-    priority: row.priority,
-    updatedAt: row.updated_at,
-  };
-}
-
-function asyncRoute(handler) {
-  return (request, response, next) => {
-    Promise.resolve(handler(request, response, next)).catch(next);
-  };
-}
-
-app.get("/api/health", asyncRoute(async (_request, response) => {
-  await pool.query("SELECT 1");
-  response.json({ status: "ok", database: "PostgreSQL" });
-}));
-
-app.get("/api/inventory", asyncRoute(async (_request, response) => {
-  const { rows } = await pool.query(
-    "SELECT sku, name, category, stock, reorder_point, location FROM products ORDER BY name",
-  );
-  response.json(rows.map(mapProduct));
-}));
-
-app.get("/api/inventory/movements", asyncRoute(async (_request, response) => {
-  const { rows } = await pool.query(
-    `SELECT sku, direction, quantity, location, created_at
-     FROM inventory_movements
-     ORDER BY created_at DESC, id DESC`,
-  );
-  response.json(rows.map((row) => ({
-    sku: row.sku,
-    direction: row.direction,
-    quantity: row.quantity,
-    location: row.location,
-    createdAt: row.created_at,
-  })));
-}));
-
-app.patch("/api/inventory/:sku/stock", asyncRoute(async (request, response) => {
-  const quantity = request.body?.quantity;
-  const validationError = validateStockChange(quantity);
-  if (validationError) return response.status(400).json({ error: validationError });
-
+async function withTransaction(operation) {
   const client = await pool.connect();
   try {
-    await client.query("BEGIN");
-    const updated = await client.query(
-      `UPDATE products
-       SET stock = stock + $2, updated_at = NOW()
-       WHERE sku = $1 AND stock + $2 >= 0
-       RETURNING sku, name, category, stock, reorder_point, location`,
-      [request.params.sku, quantity],
-    );
-    if (!updated.rowCount) {
-      const exists = await client.query("SELECT 1 FROM products WHERE sku = $1", [request.params.sku]);
-      await client.query("ROLLBACK");
-      if (!exists.rowCount) return response.status(404).json({ error: "Product not found." });
-      return response.status(400).json({ error: "Stock cannot be reduced below zero." });
-    }
-
-    const item = mapProduct(updated.rows[0]);
-    const movement = await client.query(
-      `INSERT INTO inventory_movements (sku, direction, quantity, location)
-       VALUES ($1, $2, $3, $4)
-       RETURNING sku, direction, quantity, location, created_at`,
-      [item.sku, quantity > 0 ? "Inbound" : "Outbound", Math.abs(quantity), item.location],
-    );
+    // Read fresh rows after a lock wait, even if PostgreSQL defaults to a stricter isolation level.
+    await client.query("BEGIN ISOLATION LEVEL READ COMMITTED; SET LOCAL lock_timeout = '5s'");
+    const result = await operation(client);
     await client.query("COMMIT");
-    const row = movement.rows[0];
-    response.json({
-      item,
-      movement: {
-        sku: row.sku,
-        direction: row.direction,
-        quantity: row.quantity,
-        location: row.location,
-        createdAt: row.created_at,
-      },
-    });
+    return result;
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
     client.release();
   }
-}));
+}
 
-app.get("/api/orders", asyncRoute(async (_request, response) => {
-  const { rows } = await pool.query(
-    `SELECT order_code, customer, items, status, priority, updated_at
-     FROM orders
-     ORDER BY id DESC`,
+async function runMutation(req, res, request, operation) {
+  const key = req.get("Idempotency-Key");
+  if (key !== undefined && !/^[A-Za-z0-9._-]{1,128}$/.test(key)) {
+    return res.status(400).json({ error: "Send an Idempotency-Key with 1 to 128 letters, digits, dots, underscores, or hyphens." });
+  }
+  const requestHash = key && createHash("sha256").update(JSON.stringify(request)).digest("hex");
+  const result = await withTransaction(async (client) => {
+    if (!key) return operation(client);
+
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('warehouse-os.mutation'), hashtext($1))", [key]);
+    const { rows: [saved] } = await client.query(`
+      SELECT request_hash, response_status, response_body
+      FROM warehouse_mutation_requests WHERE idempotency_key = $1
+    `, [key]);
+    if (saved) {
+      if (saved.request_hash !== requestHash) {
+        return { status: 409, body: { error: "That Idempotency-Key was already used for a different request." } };
+      }
+      return { status: saved.response_status, body: saved.response_body, replayed: true };
+    }
+
+    const response = await operation(client);
+    if (response.status >= 200 && response.status < 300) {
+      await client.query(`
+        INSERT INTO warehouse_mutation_requests (idempotency_key, request_hash, response_status, response_body)
+        VALUES ($1, $2, $3, $4)
+      `, [key, requestHash, response.status, response.body]);
+    }
+    return response;
+  });
+
+  if (result.replayed) res.set("Idempotency-Replayed", "true");
+  return res.status(result.status).json(result.body);
+}
+
+async function initializeDatabase(client) {
+  const { rows: [{ database }] } = await client.query("SELECT pg_catalog.current_database() AS database");
+  if (database !== warehouseDatabase) throw new Error(`WarehouseOS expected to connect to ${warehouseDatabase}.`);
+
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('warehouse-os.initialize'))");
+  await client.query(`
+    ALTER TABLE inventory_items
+      ADD COLUMN IF NOT EXISTS unit_cost NUMERIC(12,2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS manufacture_date DATE,
+      ADD COLUMN IF NOT EXISTS expiry_date DATE
+  `);
+  const { rows: [existing] } = await client.query(`
+    SELECT to_regclass('inventory_items') IS NOT NULL AS inventory,
+           to_regclass('orders') IS NOT NULL AS orders
+  `);
+  const schema = fs.readFileSync(path.join(__dirname, "db", "schema.sql"), "utf8");
+  await client.query(schema);
+  await client.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'warehouses_district_key' AND conrelid = 'warehouses'::regclass
+      ) THEN
+        ALTER TABLE warehouses ADD CONSTRAINT warehouses_district_key UNIQUE (district);
+      END IF;
+    END $$;
+  `);
+  await client.query(`
+    INSERT INTO warehouses (name, district)
+    SELECT district || ' Warehouse', district FROM unnest($1::text[]) AS district
+    ON CONFLICT (district) DO NOTHING
+  `, [[...supportedDistricts]]);
+
+  const warehouse = await client.query(
+    "SELECT id FROM warehouses WHERE district = $1",
+    ["Hyderabad"]
   );
-  response.json(rows.map(mapOrder));
-}));
+  const warehouseId = warehouse.rows[0].id;
 
-app.post("/api/orders", asyncRoute(async (request, response) => {
-  const customer = typeof request.body?.customer === "string" ? request.body.customer.trim() : "";
-  const items = request.body?.items;
-  const priority = request.body?.priority;
-  const validationError = validateOrderPayload({ customer, items, priority });
-  if (validationError) return response.status(400).json({ error: validationError });
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const approved = await client.query(
-      "SELECT name FROM approved_names WHERE LOWER(name) = LOWER($1)",
-      [customer],
-    );
-    if (!approved.rowCount) {
-      await client.query("ROLLBACK");
-      return response.status(400).json({ error: "Select a customer from the approved names list." });
-    }
-    const inserted = await client.query(
-      `INSERT INTO orders (customer, items, status, priority)
-       VALUES ($1, $2, 'Processing', $3)
-       RETURNING id, customer, items, status, priority, updated_at`,
-      [approved.rows[0].name, items, priority],
-    );
-    const row = inserted.rows[0];
-    const updated = await client.query(
-      "UPDATE orders SET order_code = $2 WHERE id = $1 RETURNING order_code",
-      [row.id, `ORD-${row.id}`],
-    );
-    await client.query("COMMIT");
-    response.status(201).json({
-      order: mapOrder({ ...row, order_code: updated.rows[0].order_code }),
-    });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+  if (existing.inventory) {
+    await client.query(`
+      DELETE FROM inventory_movements
+      WHERE inventory_item_id IN (
+        SELECT id FROM inventory_items
+        WHERE sku IN ('SKU-4829','SKU-1093','SKU-7301','SKU-2156','SKU-8410','SKU-3912')
+      )
+    `);
+    await client.query(`
+      DELETE FROM inventory_items
+      WHERE sku IN ('SKU-4829','SKU-1093','SKU-7301','SKU-2156','SKU-8410','SKU-3912')
+    `);
   }
-}));
 
-app.get("/api/approved-names", asyncRoute(async (_request, response) => {
-  const { rows } = await pool.query("SELECT name FROM approved_names ORDER BY LOWER(name)");
-  response.json({ names: rows.map((row) => row.name) });
-}));
+  const districtCodes = {
+    "Adilabad": "ADB", "Bhadradri Kothagudem": "BKT", "Hanamkonda": "HAN",
+    "Hyderabad": "HYD", "Jagtial": "JGT", "Jangaon": "JGN",
+    "Jayashankar Bhupalpally": "JBP", "Jogulamba Gadwal": "JOG", "Kamareddy": "KMR",
+    "Karimnagar": "KRN", "Khammam": "KHM", "Kumuram Bheem Asifabad": "KBA",
+    "Mahabubabad": "MBA", "Mahabubnagar": "MBN", "Mancherial": "MCH",
+    "Medak": "MDK", "Medchal-Malkajgiri": "MMG", "Mulugu": "MLG",
+    "Nagarkurnool": "NKN", "Nalgonda": "NLG", "Narayanpet": "NRP",
+    "Nirmal": "NRM", "Nizamabad": "NZB", "Peddapalli": "PDL",
+    "Rajanna Sircilla": "RSC", "Rangareddy": "RNG", "Sangareddy": "SNG",
+    "Siddipet": "SDP", "Suryapet": "SRY", "Vikarabad": "VKB",
+    "Wanaparthy": "WNP", "Warangal": "WGL", "Yadadri Bhuvanagiri": "YBG",
+  };
 
-app.put("/api/approved-names", asyncRoute(async (request, response) => {
-  const names = request.body?.names;
-  const validationError = validateApprovedNames(names);
-  if (validationError) return response.status(400).json({ error: validationError });
-
-  const normalizedNames = names.map((name) => name.trim());
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("DELETE FROM approved_names");
-    for (const name of normalizedNames) {
-      await client.query("INSERT INTO approved_names (name) VALUES ($1)", [name]);
-    }
-    await client.query("COMMIT");
-    response.json({ names: normalizedNames });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-}));
-
-app.use("/api", (_request, response) => {
-  response.status(404).json({ error: "API endpoint not found." });
-});
-
-app.get("/", (_request, response) => {
-  response.sendFile(path.join(publicDirectory, "index.html"));
-});
-
-app.get(["/styles.css", "/app.js", "/qrcode.min.js", "/jsQR.min.js"], (request, response) => {
-  response.sendFile(path.join(publicDirectory, request.path.slice(1)));
-});
-
-app.use((_request, response) => {
-  response.status(404).send("Not found.");
-});
-
-app.use((error, _request, response, _next) => {
-  console.error("Request failed.", error);
-  if (response.headersSent) return;
-  response.status(500).json({ error: "The server could not complete the request. Check the server logs." });
-});
-
-const seedProducts = [
-  ["SKU-4829", "Wireless Barcode Scanner", "Hardware", 12, 40, "A-12-03"],
-  ["SKU-1093", "Thermal Shipping Labels", "Packaging", 8, 30, "B-04-11"],
-  ["SKU-7301", "Protective Mailer — Medium", "Packaging", 19, 50, "C-08-02"],
-  ["SKU-2156", "Packing Tape — Clear", "Supplies", 246, 60, "B-02-08"],
-  ["SKU-8410", "Handheld RFID Reader", "Hardware", 87, 25, "A-03-01"],
-  ["SKU-3912", "Corrugated Box — Large", "Packaging", 164, 80, "C-11-06"],
-];
-
-const seedOrders = [
-  [7829, "ORD-7829", "Rushi", 4, "Processing", "High", 2],
-  [7828, "ORD-7828", "Priya", 2, "Picking", "Standard", 8],
-  [7827, "ORD-7827", "Manu", 7, "Shipped", "Medium", 14],
-  [7826, "ORD-7826", "Lokesh", 3, "Processing", "Standard", 21],
-  [7825, "ORD-7825", "Ashrith", 5, "Packed", "High", 32],
-];
-
-const seedApprovedNames = [
-  "Rushi", "Priya", "Manu", "Lokesh", "Ashrith", "Pavan", "Ravi", "Jayanthi",
-  "S. S. Rajamouli", "S. P. Balasubrahmanyam", "Savitri", "Sobhan Babu",
-  "S. V. Ranga Rao", "Sirisha Bandla", "Sri Krishnadevaraya", "Sadhguru (Jaggi Vasudev)",
-];
-
-async function seedDatabase() {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    for (const product of seedProducts) {
-      await client.query(
-        `INSERT INTO products (sku, name, category, stock, reorder_point, location)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (sku) DO NOTHING`,
-        product,
+  {
+    const productNames = [
+      ["Rice", "Raw materials", 65], ["Wheat Flour", "Raw materials", 48],
+      ["Cooking Oil", "Raw materials", 180], ["Milk", "Finished goods", 62],
+      ["Yogurt", "Finished goods", 48], ["Paneer", "Finished goods", 92],
+      ["Eggs", "Finished goods", 84], ["Bread", "Finished goods", 42],
+      ["Basmati Rice", "Raw materials", 520], ["Sugar", "Raw materials", 55],
+      ["Salt", "Raw materials", 28], ["Tea", "Finished goods", 145],
+      ["Coffee", "Finished goods", 210], ["Toor Dal", "Raw materials", 155],
+      ["Moong Dal", "Raw materials", 168], ["Chickpeas", "Raw materials", 110],
+      ["Tomatoes", "Finished goods", 35], ["Potatoes", "Finished goods", 32],
+      ["Onions", "Finished goods", 38], ["Bananas", "Finished goods", 58],
+      ["Apples", "Finished goods", 145], ["Bath Soap", "Supplies", 38],
+      ["Laundry Detergent", "Supplies", 260], ["Dishwashing Liquid", "Supplies", 120],
+      ["Tissue Pack", "Supplies", 75],
+    ];
+    for (const district of supportedDistricts) {
+      const { rows: [warehouse] } = await client.query(
+        "SELECT id FROM warehouses WHERE district = $1",
+        [district]
       );
-    }
+      const { rows: [{ count }] } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM inventory_items WHERE warehouse_id = $1",
+        [warehouse.id]
+      );
+      if (count >= 950) continue;
 
-    const existingOrders = await client.query("SELECT COUNT(*)::int AS count FROM orders");
-    if (!existingOrders.rows[0].count) {
-      for (const [id, code, customer, items, status, priority, minutesAgo] of seedOrders) {
-        await client.query(
-          `INSERT INTO orders (id, order_code, customer, items, status, priority, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, $6, NOW() - ($7 * INTERVAL '1 minute'), NOW() - ($7 * INTERVAL '1 minute'))`,
-          [id, code, customer, items, status, priority, minutesAgo],
-        );
+      const districtCode = districtCodes[district];
+      const districtOffset = [...supportedDistricts].indexOf(district) * 13;
+      for (let index = 0; index < 950; index++) {
+        const [baseName, category, baseCost] = productNames[index % productNames.length];
+        const variant = Math.floor(index / productNames.length) + 1;
+        const name = `${baseName}${variant > 1 ? ` · Pack ${variant}` : ""}`;
+        const stock = index % 31 === 0 ? 5 : 18 + (((index * 37) + districtOffset) % 235);
+        const reorder = 20 + (((index * 11) + districtOffset) % 45);
+        const unitCost = baseCost + (((index * 7) + districtOffset) % 25);
+        const location = `${["A", "B", "C", "D"][(index + districtOffset) % 4]}-${String((index % 12) + 1).padStart(2, "0")}-${String((index % 18) + 1).padStart(2, "0")}`;
+        const status = stock <= 10 ? "Low stock" : stock <= reorder ? "Reorder soon" : "Healthy";
+        const statusClass = stock <= 10 ? "picking" : stock <= reorder ? "processing" : "shipped";
+        const manufacture = new Date();
+        manufacture.setUTCDate(manufacture.getUTCDate() - 30 - ((index + districtOffset) % 180));
+        const expiry = new Date(manufacture);
+        expiry.setUTCDate(expiry.getUTCDate() + 180 + ((index + districtOffset) % 365));
+        const sku = district === "Hyderabad" ? `SKU-${1001 + index}` : `SKU-${districtCode}-${1001 + index}`;
+        await client.query(`
+          INSERT INTO inventory_items
+            (sku, name, category, unit_cost, manufacture_date, expiry_date, stock, reorder,
+             location, status, status_class, warehouse_id)
+          VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (sku) DO NOTHING
+        `, [sku, name, category, unitCost, manufacture.toISOString().slice(0, 10),
+            expiry.toISOString().slice(0, 10), stock, reorder, location, status, statusClass, warehouse.id]);
       }
     }
-
-    const existingNames = await client.query("SELECT COUNT(*)::int AS count FROM approved_names");
-    if (!existingNames.rows[0].count) {
-      for (const name of seedApprovedNames) {
-        await client.query("INSERT INTO approved_names (name) VALUES ($1) ON CONFLICT DO NOTHING", [name]);
-      }
-    }
-
-    const existingMovements = await client.query("SELECT COUNT(*)::int AS count FROM inventory_movements");
-    if (!existingMovements.rows[0].count) {
-      for (const [index, product] of seedProducts.entries()) {
-        await client.query(
-          `INSERT INTO inventory_movements (sku, direction, quantity, location, created_at)
-           VALUES ($1, $2, $3, $4, NOW() - ($5 * INTERVAL '1 hour'))`,
-          [product[0], index % 2 ? "Inbound" : "Transfer", index % 2 ? 25 : 10,
-            index % 2 ? "Receiving Dock" : product[5], index % 2 ? 1 : 18],
-        );
-      }
-    }
-    await client.query(
-      `SELECT setval(
-        pg_get_serial_sequence('orders', 'id'),
-        GREATEST(COALESCE((SELECT MAX(id) FROM orders), 7829), 7829),
-        true
-      )`,
-    );
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
   }
+
+  {
+    const customers = ["Rushi", "Priya", "Manu", "Lokesh", "Ashrith", "Pavan", "Ravi", "Jayanthi"];
+    const statuses = [
+      ["Processing", "processing", "Standard", "standard"],
+      ["Picking", "picking", "Medium", "medium"],
+      ["Packed", "packed", "High", "high"],
+      ["Shipped", "shipped", "Standard", "standard"],
+      ["Pending", "pending", "Medium", "medium"],
+    ];
+    for (const district of supportedDistricts) {
+      const { rows: [warehouse] } = await client.query(
+        "SELECT id FROM warehouses WHERE district = $1",
+        [district]
+      );
+      const { rows: [{ count }] } = await client.query(
+        "SELECT COUNT(*)::int AS count FROM orders WHERE warehouse_id = $1",
+        [warehouse.id]
+      );
+      if (count >= 950) continue;
+      const districtCode = districtCodes[district];
+      const districtOffset = [...supportedDistricts].indexOf(district) * 5;
+      for (let index = 0; index < 950; index++) {
+        const customer = customers[(index + districtOffset) % customers.length];
+        const initials = customer.split(/[\s.]+/).filter(Boolean).slice(0, 2)
+          .map((part) => [...part][0].toUpperCase()).join("");
+        const [status, statusClass, priority, priorityClass] = statuses[(index + districtOffset) % statuses.length];
+        const orderId = district === "Hyderabad" ? `ORD-${7830 + index}` : `ORD-${districtCode}-${7830 + index}`;
+        await client.query(`
+          INSERT INTO orders
+            (id, customer, initials, items, status, status_class, priority, priority_class, warehouse_id)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          ON CONFLICT (id) DO NOTHING
+        `, [orderId, customer, initials, 1 + (((index + districtOffset) * 7) % 12),
+            status, statusClass, priority, priorityClass, warehouse.id]);
+      }
+    }
+  }
+
 }
 
-async function startServer() {
-  const schema = await fs.readFile(path.join(__dirname, "schema.sql"), "utf8");
-  await pool.query(schema);
-  await seedDatabase();
-  app.listen(port, "127.0.0.1", () => {
-    console.log(`WarehouseOS is running at http://localhost:${port}`);
+app.get("/api/health", async (_req, res) => {
+  await pool.query("SELECT 1");
+  res.json({ status: "ok", database: "postgresql" });
+});
+
+async function readInventory(database, district, sku = null) {
+  const result = await database.query(`
+    SELECT i.sku, i.name, i.category, i.stock, i.reorder,
+           i.location, i.status, i.status_class AS "statusClass",
+           i.unit_cost::float AS "unitCost",
+           i.manufacture_date::text AS "manufactureDate",
+           i.expiry_date::text AS "expiryDate",
+           COALESCE((
+             SELECT json_agg(movement ORDER BY movement."movedAt" DESC, movement.id DESC)
+             FROM (
+               SELECT m.id, m.direction, m.quantity, m.location, m.moved_at AS "movedAt"
+               FROM inventory_movements m
+               WHERE m.inventory_item_id = i.id
+               ORDER BY m.moved_at DESC, m.id DESC
+               LIMIT 4
+             ) AS movement
+           ), '[]'::json) AS movements
+    FROM inventory_items i
+    JOIN warehouses w ON w.id = i.warehouse_id
+    WHERE w.district = $1 AND ($2::text IS NULL OR i.sku = $2)
+    ORDER BY i.id
+  `, [district, sku]);
+  return result.rows;
+}
+
+app.get("/api/inventory", async (req, res) => {
+  const district = req.query.district || "Hyderabad";
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  res.json(await readInventory(pool, district));
+});
+
+app.post("/api/inventory", async (req, res) => {
+  const {
+    district = "Hyderabad",
+    sku,
+    name,
+    category,
+    stock,
+    reorder = 10,
+    location = "PENDING",
+    unitCost,
+    manufactureDate,
+    expiryDate,
+  } = req.body ?? {};
+
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  if (typeof sku !== "string" || !/^SKU-[A-Z0-9-]{3,20}$/i.test(sku.trim()) ||
+      typeof name !== "string" || !name.trim() || name.trim().length > 80) {
+    return res.status(400).json({ error: "Enter a valid SKU and product name." });
+  }
+  if (!["Hardware", "Packaging", "Supplies", "Raw materials", "Finished goods"].includes(category)) {
+    return res.status(400).json({ error: "Select a valid product category." });
+  }
+  if (!Number.isInteger(stock) || stock < 0 || stock > maxStock ||
+      !Number.isInteger(reorder) || reorder < 0 || reorder > maxStock ||
+      typeof unitCost !== "number" || !Number.isFinite(unitCost) || unitCost < 0 || unitCost > 100000000) {
+    return res.status(400).json({ error: "Enter valid stock, reorder, and unit cost values." });
+  }
+  if (typeof location !== "string" || !location.trim() || location.trim().length > 30) {
+    return res.status(400).json({ error: "Enter a valid storage location." });
+  }
+  if (manufactureDate && !/^\d{4}-\d{2}-\d{2}$/.test(manufactureDate)) {
+    return res.status(400).json({ error: "Enter a valid manufacture date." });
+  }
+  if (expiryDate && !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) {
+    return res.status(400).json({ error: "Enter a valid expiry date." });
+  }
+
+  let normalizedSku = sku.trim().toUpperCase();
+  if (district !== "Hyderabad") {
+    const districtCodeMap = {
+      "Adilabad":"ADB","Bhadradri Kothagudem":"BKT","Hanamkonda":"HAN","Hyderabad":"HYD",
+      "Jagtial":"JGT","Jangaon":"JGN","Jayashankar Bhupalpally":"JBP","Jogulamba Gadwal":"JOG",
+      "Kamareddy":"KMR","Karimnagar":"KRN","Khammam":"KHM","Kumuram Bheem Asifabad":"KBA",
+      "Mahabubabad":"MBA","Mahabubnagar":"MBN","Mancherial":"MCH","Medak":"MDK",
+      "Medchal-Malkajgiri":"MMG","Mulugu":"MLG","Nagarkurnool":"NKN","Nalgonda":"NLG",
+      "Narayanpet":"NRP","Nirmal":"NRM","Nizamabad":"NZB","Peddapalli":"PDL",
+      "Rajanna Sircilla":"RSC","Rangareddy":"RNG","Sangareddy":"SNG","Siddipet":"SDP",
+      "Suryapet":"SRY","Vikarabad":"VKB","Wanaparthy":"WNP","Warangal":"WGL","Yadadri Bhuvanagiri":"YBG",
+    };
+    const districtCode = districtCodeMap[district];
+    if (!normalizedSku.includes(`-${districtCode}-`)) {
+      normalizedSku = `SKU-${districtCode}-${normalizedSku.replace(/^SKU-/, "")}`;
+    }
+  }
+
+  return runMutation(req, res, ["create-inventory", district, normalizedSku, name.trim(), category, stock], async (client) => {
+    const { rows: [warehouse] } = await client.query(
+      "SELECT id FROM warehouses WHERE district = $1",
+      [district]
+    );
+    if (!warehouse) return { status: 404, body: { error: "Warehouse not found." } };
+
+    let status = "Healthy";
+    let statusClass = "shipped";
+    if (stock <= reorder) {
+      status = stock <= 10 ? "Low stock" : "Reorder soon";
+      statusClass = stock <= 10 ? "picking" : "processing";
+    }
+
+    try {
+      const { rows: [created] } = await client.query(`
+        INSERT INTO inventory_items
+          (sku, name, category, unit_cost, manufacture_date, expiry_date, stock, reorder, location,
+           status, status_class, warehouse_id)
+        VALUES ($1, $2, $3, $4, $5::date, $6::date, $7, $8, $9, $10, $11, $12)
+        RETURNING id
+      `, [normalizedSku, name.trim(), category, unitCost, manufactureDate || null, expiryDate || null,
+          stock, reorder, location.trim().toUpperCase(), status, statusClass, warehouse.id]);
+
+      await client.query(`
+        INSERT INTO inventory_movements (inventory_item_id, direction, quantity, location)
+        VALUES ($1, 'Inbound', $2, $3)
+      `, [created.id, stock, location.trim().toUpperCase()]);
+    } catch (error) {
+      if (error.code === "23505") {
+        return { status: 409, body: { error: "A product with this SKU already exists." } };
+      }
+      throw error;
+    }
+
+    const [item] = await readInventory(client, district, normalizedSku);
+    return { status: 201, body: item };
+  });
+});
+
+app.put("/api/inventory/:sku", async (req, res) => {
+  const { sku } = req.params;
+  const { district = "Hyderabad", name, category, stock, reorder, location, unitCost, manufactureDate, expiryDate } = req.body ?? {};
+
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 ||
+      !["Hardware", "Packaging", "Supplies", "Raw materials", "Finished goods"].includes(category) ||
+      typeof location !== "string" || !location.trim() || location.trim().length > 30) {
+    return res.status(400).json({ error: "Enter valid product details." });
+  }
+  if (!Number.isInteger(stock) || stock < 0 || stock > maxStock ||
+      !Number.isInteger(reorder) || reorder < 0 || reorder > maxStock ||
+      typeof unitCost !== "number" || !Number.isFinite(unitCost) || unitCost < 0 || unitCost > 100000000) {
+    return res.status(400).json({ error: "Enter valid stock, reorder, and unit cost values." });
+  }
+  if (manufactureDate && !/^\d{4}-\d{2}-\d{2}$/.test(manufactureDate)) {
+    return res.status(400).json({ error: "Enter a valid manufacture date." });
+  }
+  if (expiryDate && !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate)) {
+    return res.status(400).json({ error: "Enter a valid expiry date." });
+  }
+  if (manufactureDate && expiryDate && manufactureDate > expiryDate) {
+    return res.status(400).json({ error: "Expiry date must be on or after the manufacture date." });
+  }
+
+  return runMutation(req, res, ["update-inventory", district, sku, name, category, stock, reorder, location, unitCost, manufactureDate, expiryDate], async (client) => {
+    const status = stock <= 10 ? "Low stock" : stock <= reorder ? "Reorder soon" : "Healthy";
+    const statusClass = stock <= 10 ? "picking" : stock <= reorder ? "processing" : "shipped";
+    const { rowCount } = await client.query(`
+      UPDATE inventory_items i
+      SET name = $1, category = $2, stock = $3, reorder = $4, location = $5,
+          unit_cost = $6, manufacture_date = $7::date, expiry_date = $8::date,
+          status = $9, status_class = $10, updated_at = statement_timestamp()
+      FROM warehouses w
+      WHERE i.warehouse_id = w.id AND w.district = $11 AND i.sku = $12
+    `, [name.trim(), category, stock, reorder, location.trim().toUpperCase(), unitCost,
+        manufactureDate || null, expiryDate || null, status, statusClass, district, sku]);
+    if (!rowCount) return { status: 404, body: { error: "Inventory item not found in this district." } };
+    const [item] = await readInventory(client, district, sku);
+    return { status: 200, body: item };
+  });
+});
+
+app.post("/api/inventory/:sku/adjustments", async (req, res) => {
+  const { sku } = req.params;
+  const { district = "Hyderabad", quantity } = req.body ?? {};
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  if (sku.includes("\0")) {
+    return res.status(400).json({ error: "Select a valid inventory SKU." });
+  }
+  if (!Number.isInteger(quantity) || quantity === 0 || Math.abs(quantity) > maxStock) {
+    return res.status(400).json({ error: "Enter a nonzero whole-number stock change within range." });
+  }
+
+  return runMutation(req, res, ["adjust-stock", district, sku, quantity], async (client) => {
+    const { rows: [current] } = await client.query(`
+      SELECT i.id, i.stock, i.reorder, i.location
+      FROM inventory_items i
+      JOIN warehouses w ON w.id = i.warehouse_id
+      WHERE w.district = $1 AND i.sku = $2
+      FOR UPDATE OF i
+    `, [district, sku]);
+    if (!current) return { status: 404, body: { error: "Inventory item not found in this district." } };
+
+    const stock = current.stock + quantity;
+    if (stock < 0 || stock > maxStock) {
+      const error = stock < 0
+        ? `Only ${current.stock} units are available.`
+        : "The adjustment exceeds the maximum stock level.";
+      return { status: 409, body: { error } };
+    }
+
+    let status = "Healthy";
+    let statusClass = "shipped";
+    if (stock <= current.reorder) {
+      status = stock <= 10 ? "Low stock" : "Reorder soon";
+      statusClass = stock <= 10 ? "picking" : "processing";
+    }
+    await client.query(`
+      UPDATE inventory_items
+      SET stock = $1, status = $2, status_class = $3, updated_at = statement_timestamp()
+      WHERE id = $4
+    `, [stock, status, statusClass, current.id]);
+    await client.query(`
+      INSERT INTO inventory_movements (inventory_item_id, direction, quantity, location, moved_at)
+      VALUES ($1, $2, $3, $4, statement_timestamp())
+    `, [current.id, quantity > 0 ? "Inbound" : "Outbound", Math.abs(quantity), current.location]);
+
+    const [item] = await readInventory(client, district, sku);
+    return { status: 200, body: item };
+  });
+});
+
+app.get("/api/orders", async (req, res) => {
+  const district = req.query.district || "Hyderabad";
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  const result = await pool.query(`
+    SELECT o.id, o.customer, o.initials, o.items,
+           o.status, o.status_class AS "statusClass",
+           o.priority, o.priority_class AS "priorityClass",
+           CASE
+             WHEN NOW() - o.updated_at < interval '1 minute' THEN 'Just now'
+             ELSE FLOOR(EXTRACT(EPOCH FROM NOW() - o.updated_at) / 60)::bigint || ' min ago'
+           END AS updated
+    FROM orders o
+    JOIN warehouses w ON w.id = o.warehouse_id
+    WHERE w.district = $1
+    ORDER BY o.updated_at DESC, o.id DESC
+  `, [district]);
+  res.json(result.rows);
+});
+
+app.post("/api/orders", async (req, res) => {
+  const { customer: name, items: count, priority = "Standard", district = "Hyderabad" } = req.body ?? {};
+  const customer = typeof name === "string" ? name.trim() : "";
+  const items = typeof count === "string" ? Number(count) : count;
+
+  if (!supportedDistricts.has(district)) {
+    return res.status(400).json({ error: "Select a valid Telangana district." });
+  }
+  if (!customer || customer.includes("\0") || !Number.isInteger(items) || items < 1 || items > 999) {
+    return res.status(400).json({ error: "Customer and valid item count are required." });
+  }
+  if (customer.length > 60) {
+    return res.status(400).json({ error: "Customer name must be 60 characters or fewer." });
+  }
+  if (!["Standard", "Medium", "High"].includes(priority)) {
+    return res.status(400).json({ error: "Priority must be Standard, Medium, or High." });
+  }
+
+  const initials = customer.split(/[\s.]+/).filter(Boolean).slice(0, 2)
+    .map((part) => [...part][0].toUpperCase()).join("");
+  const priorityClass = priority.toLowerCase();
+  return runMutation(req, res, ["create-order", district, customer, items, priority], async (client) => {
+    const { rows: [warehouse] } = await client.query(
+      "SELECT id FROM warehouses WHERE district = $1",
+      [district]
+    );
+    if (!warehouse) return { status: 404, body: { error: "Warehouse not found." } };
+
+    const districtCodes = {
+      "Hyderabad":"HYD","Warangal":"WGL","Nizamabad":"NZB","Karimnagar":"KRN","Khammam":"KHM",
+    };
+    const districtCode = districtCodes[district] || district.replace(/[^A-Za-z]/g, "").slice(0,3).toUpperCase();
+
+    // Order IDs share one primary key across every warehouse, while district orders use a district prefix.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('warehouse-os.order-id'))");
+    const { rows: [{ next }] } = await client.query(`
+      SELECT GREATEST(MAX(SUBSTRING(id FROM '([0-9]+)$')::numeric), 7829) + 1 AS next
+      FROM orders
+    `);
+    const id = district === "Hyderabad" ? `ORD-${next}` : `ORD-${districtCode}-${next}`;
+
+    const { rows: [created] } = await client.query(`
+      INSERT INTO orders
+        (id, customer, initials, items, status, status_class, priority, priority_class, warehouse_id, updated_at)
+      VALUES ($1, $2, $3, $4, 'Processing', 'processing', $5, $6, $7, statement_timestamp())
+      RETURNING id, customer, initials, items, status,
+                status_class AS "statusClass", priority,
+                priority_class AS "priorityClass", updated_at
+    `, [id, customer, initials, items, priority, priorityClass, warehouse.id]);
+    return { status: 201, body: { ...created, updated: "Just now" } };
+  });
+});
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "API endpoint not found." });
+});
+
+app.get(["/", "/index.html"], (_req, res) => {
+  res.sendFile("index.html", { root: __dirname });
+});
+for (const asset of ["styles.css", "app.js", "qrcode.min.js", "jsQR.min.js"]) {
+  app.get(`/${asset}`, (_req, res) => res.sendFile(asset, { root: __dirname }));
+}
+
+const databaseUnavailableCodes = new Set([
+  "57P01", "57P02", "57P03", "53300",
+  "ECONNREFUSED", "ECONNRESET", "EPIPE", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ENOTFOUND", "EAI_AGAIN",
+]);
+const databaseUnavailableMessages = new Set([
+  "Connection terminated unexpectedly",
+  "Connection terminated due to connection timeout",
+  "timeout exceeded when trying to connect",
+]);
+
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Send a valid JSON request body." });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: "The request body is too large." });
+  }
+  if (error.type === "charset.unsupported" || error.type === "encoding.unsupported") {
+    return res.status(415).json({ error: "The request body uses an unsupported encoding." });
+  }
+  if (error.status === 400) {
+    return res.status(400).json({ error: "The request could not be decoded." });
+  }
+  if (error.code === "55P03") {
+    return res.status(503).json({ error: "Warehouse data is busy. Try again in a moment." });
+  }
+  if ((error.code === "ENOENT" && error.syscall === "connect") ||
+      (typeof error.code === "string" && error.code.startsWith("08")) || databaseUnavailableCodes.has(error.code) ||
+      databaseUnavailableMessages.has(error.message)) {
+    console.error("PostgreSQL unavailable:", error.message);
+    return res.status(503).json({ error: "PostgreSQL is temporarily unavailable. Try again in a moment." });
+  }
+  console.error(error);
+  res.status(500).json({ error: "Database operation failed." });
+});
+
+async function start() {
+  try {
+    await withTransaction(initializeDatabase);
+  } catch (error) {
+    if (stopping) return;
+    console.error("PostgreSQL initialization failed:", error.message);
+    process.exitCode = 1;
+    await shutdown();
+    return;
+  }
+  if (stopping) return;
+
+  server = app.listen(port, (error) => {
+    if (error) {
+      console.error(`WarehouseOS could not listen on port ${port}: ${error.message}`);
+      process.exitCode = 1;
+      void shutdown();
+      return;
+    }
+    if (!stopping) console.log(`WarehouseOS running at http://localhost:${server.address().port}`);
   });
 }
 
-startServer().catch(async (error) => {
-  console.error("Could not start WarehouseOS. Verify DATABASE_URL and database availability.", error);
+async function shutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  if (signal) console.log(`${signal} received; closing server and database pool.`);
+  if (server) {
+    await new Promise((resolve) => {
+      server.close(resolve);
+      server.closeIdleConnections?.();
+    });
+  }
   await pool.end();
-  process.exitCode = 1;
-});
+}
+
+process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+void start();

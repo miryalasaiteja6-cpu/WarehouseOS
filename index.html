@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f4" />
     <meta name="description" content="Warehouse operations, inventory intelligence, and logistics planning in one clear view." />
-    <title>WarehouseOS — Operations intelligence</title>
+    <title>Warehouse — Operations intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,11 +15,11 @@
     <a class="skip-link" href="#pageContent">Skip to main content</a>
     <div class="app-shell" id="appShell">
       <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#" aria-label="WarehouseOS home">
+        <a class="brand" href="#pageContent" data-goto="Dashboard" aria-label="Warehouse home">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32" fill="none"><path d="M4 13.5 16 6l12 7.5v13H4v-13Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 26.5v-9h10v9M4.5 14l11.5 7 11.5-7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M13.5 11h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </span>
-          <span class="brand-copy"><strong>warehouse<span>OS</span></strong><small>OPERATIONS INTELLIGENCE</small></span>
+          <span class="brand-copy"><strong>warehouse</strong><small>OPERATIONS INTELLIGENCE</small></span>
         </a>
 
         <div class="workspace-label">WORKSPACE</div>
@@ -32,7 +32,7 @@
         <div class="workspace-label nav-heading">OPERATIONS</div>
         <nav class="primary-nav" aria-label="Main navigation">
           <button class="nav-link active" data-page="Dashboard" aria-current="page"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4" rx="1.5"/><rect x="13.5" y="10.5" width="7" height="10" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></button>
-          <button class="nav-link" data-page="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.6 8.2-4.6M12 12.5V21M7.8 5.3l8.4 4.5"/></svg><span>Inventory</span><span class="nav-count">3</span></button>
+          <button class="nav-link" data-page="Inventory"><svg viewBox="0 0 24 24" fill="none"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.8 7.7 8.2 4.6 8.2-4.6M12 12.5V21M7.8 5.3l8.4 4.5"/></svg><span>Inventory</span><span class="nav-count" id="inventoryAlertCount" hidden></span></button>
           <button class="nav-link" data-page="Expiry"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2M8 2.5 5.5 5m10.5-2.5L18.5 5"/></svg><span>Expiry &amp; Wastage</span></button>
           <button class="nav-link" data-page="Orders"><svg viewBox="0 0 24 24" fill="none"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v13.5H4.5V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M8 3v3M16 3v3M4.5 9.5h15M8 13h3M8 16.5h8"/></svg><span>Order Management</span></button>
           <button class="nav-link" data-page="Forecasts"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19.5V4.5M4 19.5h16"/><path d="m6.5 15 4-4 3 2 5-6"/><path d="M15.5 7H19v3.5"/></svg><span>AI Demand Forecasting</span><span class="ai-nav-dot"></span></button>
@@ -70,10 +70,14 @@
             <label class="language-control" title="Dashboard language"><span>文</span><select id="languageSelect" aria-label="Dashboard language"><option value="system">System</option><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></label>
             <label class="theme-control" title="Color theme"><span aria-hidden="true">◐</span><select id="themeSelect" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="light-blue">Light blue</option><option value="dark">Dark</option><option value="dark-blue">Dark blue</option></select></label>
             <label class="device-control" title="Device layout"><span aria-hidden="true">▣</span><select id="deviceViewSelect" aria-label="Device layout"><option value="auto">Auto</option><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select></label>
-            <span class="today-label database-status" id="databaseStatus" data-state="connecting"><span class="today-dot"></span>Connecting to PostgreSQL…</span>
+            <span class="today-label demo-label"><span class="today-dot"></span>DEMO · Sample data</span>
           </div>
         </header>
 
+        <div class="warehouse-data-status">
+          <p id="warehouseDataStatus" role="status" hidden></p>
+          <button class="button button-secondary" id="retryWarehouseData" type="button" hidden>Retry</button>
+        </div>
         <section class="page-content" id="pageContent" tabindex="-1">
           <div class="dashboard-mount"></div>
         </section>
@@ -81,7 +85,7 @@
       <dialog class="order-dialog preference-dialog" id="locationDialog" aria-labelledby="locationDialogTitle">
         <form id="locationForm">
           <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>WAREHOUSE LOCATION</span><h2 id="locationDialogTitle">Select warehouse district</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
-          <p class="dialog-description">Choose a district in Telangana, India. This updates the active sample workspace location.</p>
+          <p class="dialog-description">Choose a district in Telangana to view its orders and inventory.</p>
           <label class="form-field">Country<select id="countrySelect" disabled><option value="India">India</option></select></label>
           <label class="form-field">State<select id="stateSelect" disabled><option value="Telangana">Telangana</option></select></label>
           <label class="form-field">District<select id="districtSelect" name="district" required></select></label>
@@ -109,15 +113,15 @@
         <form id="qrScannerForm" class="qr-scanner-form">
           <div class="qr-scan-target">
             <video id="qrCameraPreview" autoplay muted playsinline hidden></video>
-            <span class="qr-scan-frame" id="qrScanFrame" aria-hidden="true"></span>
-            <span id="qrCameraStatus">Camera preview</span>
+            <span class="qr-scan-frame" id="qrScanFrame" aria-hidden="true" hidden></span>
+            <span id="qrCameraStatus" role="status">Camera preview</span>
           </div>
           <div class="qr-camera-actions">
             <button class="button button-secondary" id="startQrCamera" type="button">Start camera</button>
-            <label class="button button-secondary qr-upload-button" for="qrImageUpload">Upload QR image</label>
+            <button class="button button-secondary" id="uploadQrImage" type="button">Upload QR image</button>
             <input id="qrImageUpload" type="file" accept="image/*" capture="environment" hidden />
           </div>
-          <label class="form-field">SKU or QR value<input id="qrScannerInput" type="text" value="SKU-4829" autocomplete="off" placeholder="e.g. SKU-4829" required /></label>
+          <label class="form-field">SKU or QR value<input id="qrScannerInput" type="text" autocomplete="off" placeholder="e.g. SKU-4829" required /></label>
           <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">View product</button></div>
         </form>
       </dialog>
@@ -125,12 +129,38 @@
         <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>PRODUCT QR RECORD</span><h2 id="qrDetailTitle">Product details</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
         <div id="qrDetailContent"></div>
       </dialog>
+      <dialog class="order-dialog" id="productDialog" aria-labelledby="productDialogTitle">
+        <form id="productForm">
+          <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>INVENTORY PRODUCT</span><h2 id="productDialogTitle">Add product</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
+          <p class="dialog-description">Add a daily-use product and its cost, dates, and opening stock.</p>
+          <div class="form-row">
+            <label class="form-field">SKU<input name="sku" type="text" maxlength="20" pattern="SKU-[A-Za-z0-9-]{3,16}" placeholder="SKU-9501" required /></label>
+            <label class="form-field">Product name<input name="name" type="text" maxlength="80" placeholder="Milk · 1 litre" required /></label>
+          </div>
+          <div class="form-row">
+            <label class="form-field">Category<select name="category" required><option value="Finished goods">Finished goods</option><option value="Raw materials">Raw materials</option><option value="Packaging">Packaging</option><option value="Hardware">Hardware</option><option value="Supplies">Supplies</option></select></label>
+            <label class="form-field">Location<input name="location" type="text" maxlength="30" placeholder="A-01-01" required /></label>
+          </div>
+          <div class="form-row">
+            <label class="form-field">Opening stock<input name="stock" type="number" min="0" max="2147483647" value="1" required /></label>
+            <label class="form-field">Reorder point<input name="reorder" type="number" min="0" max="2147483647" value="10" required /></label>
+          </div>
+          <div class="form-row">
+            <label class="form-field">Unit cost (₹)<input name="unitCost" type="number" min="0" max="100000000" step="0.01" value="100" required /></label>
+            <label class="form-field">Manufacture date<input name="manufactureDate" type="date" required /></label>
+          </div>
+          <label class="form-field">Expiry date<input name="expiryDate" type="date" required /></label>
+          <p class="form-error" role="alert" hidden></p>
+          <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">Add product</button></div>
+        </form>
+      </dialog>
       <dialog class="order-dialog" id="orderDialog" aria-labelledby="orderDialogTitle">
         <form id="orderForm">
           <div class="dialog-heading"><div><span class="eyebrow"><span class="eyebrow-line"></span>WAREHOUSE OPERATIONS</span><h2 id="orderDialogTitle">Create a new order</h2></div><button class="dialog-close" type="button" aria-label="Close dialog">×</button></div>
           <p class="dialog-description">Add an order to the Telangana warehouse fulfillment queue.</p>
           <label class="form-field">Customer / assignee<select name="customer" required><option value="" selected disabled>Select an approved name</option></select></label>
-          <div class="form-row"><label class="form-field">Number of items<input name="items" type="number" min="1" max="999" value="1" required /></label><label class="form-field">Priority<select name="priority"><option>Standard</option><option>Medium</option><option>High</option></select></label></div>
+          <div class="form-row"><label class="form-field">Number of items<input name="items" type="number" min="1" max="999" value="1" required /></label><label class="form-field">Priority<select name="priority"><option value="Standard">Standard</option><option value="Medium">Medium</option><option value="High">High</option></select></label></div>
+          <p class="form-error" role="alert" hidden></p>
           <div class="dialog-actions"><button class="button button-secondary dialog-close" type="button">Cancel</button><button class="button button-primary" type="submit">Create order</button></div>
         </form>
       </dialog>
